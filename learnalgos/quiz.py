@@ -1,23 +1,28 @@
-"""Daily question selection, spaced repetition and progress tracking.
+"""Daily topic selection, spaced repetition and progress tracking.
+
+One lesson per workday, in the order of lessons/index.md. A topic stays current until
+its questions are answered, so a skipped day never skips a topic. Each session asks
+three questions about that lesson, plus at most one missed question from an earlier one.
 
 Each question sits in a Leitner box (1-5). A wrong answer sends it back to box 1
-(due again tomorrow); a right answer moves it up, stretching the gap before it
-returns: 1, 3, 7, 14, 30 days. Each day's set is built from four slots (one of
-each question type) plus one rotating extra, preferring in order:
-missed-and-due (at most 2 a day) -> never seen -> due for review -> anything else.
+(due again the next day); a right answer moves it up: 1, 3, 7, 14, 30 days.
 """
 import datetime as dt
 import random
 import threading
 
-from . import config
+from . import config, lessons
 from .bank import all_questions, public
 
 LOCK = threading.RLock()
 INTERVAL_DAYS = {1: 1, 2: 3, 3: 7, 4: 14, 5: 30}
-SLOTS = ["mcq", "bigo", "flashcard", "fill"]
-EXTRA_ROTATION = ["flashcard", "mcq", "fill", "bigo"]
-MAX_REVIEWS = 2  # missed questions resurfaced per day
+SLOTS = [("mcq", "bigo"), ("flashcard",), ("fill",)]  # concept, recall, code
+PER_TOPIC = len(SLOTS)
+MAX_REVIEWS = 1  # missed questions from earlier topics, per day
+
+
+def is_workday(day):
+    return day.weekday() < 5
 
 
 def _progress_path():
@@ -32,6 +37,7 @@ def _load_progress():
     p = config.read_json(_progress_path(), {})
     p.setdefault("questions", {})
     p.setdefault("history", {})
+    p.setdefault("topics_done", {})  # slug -> date last completed
     return p
 
 
@@ -47,47 +53,56 @@ def _priority(rec, today):
     return (3, due.isoformat())
 
 
-def choose(today, questions, progress_questions, count=5):
+def current_topic(topics_done, order):
+    """The first unfinished lesson; after the last one, start over with the oldest."""
+    for slug in order:
+        if slug not in topics_done:
+            return slug
+    return min(order, key=lambda s: topics_done[s])
+
+
+def choose(today, lesson, progress):
+    """Return (question ids, review ids) for a day's session on `lesson`."""
     rng = random.Random(today.isoformat())
-    slots = (SLOTS + [EXTRA_ROTATION[today.toordinal() % len(EXTRA_ROTATION)]])[:count]
+    bank = {q["id"]: q for q in all_questions()}
+    records = progress["questions"]
 
-    def rank(q):
-        return (_priority(progress_questions.get(q["id"]), today), rng.random())
+    def rank(qid):
+        return (_priority(records.get(qid), today), rng.random())
 
-    def slot_rank(q):
-        # Missed questions beyond today's review quota wait behind unseen ones.
-        (p, due), r = rank(q)
-        return ((1.5 if p == 0 else p), due), r
-
-    # Questions missed earlier and now due come back first, whatever their type,
-    # but capped so a bad day can't crowd out new material.
-    missed = sorted((q for q in questions if _priority(progress_questions.get(q["id"]), today)[0] == 0), key=rank)
-    chosen = [q["id"] for q in missed[:MAX_REVIEWS]]
-    for q in missed[:MAX_REVIEWS]:
-        slots.remove(q["type"]) if q["type"] in slots else slots.pop()
-
-    for qtype in slots:
-        pool = [q for q in questions if q["type"] == qtype and q["id"] not in chosen]
-        if not pool:  # type exhausted or empty: fall back to anything unchosen
-            pool = [q for q in questions if q["id"] not in chosen]
-        if not pool:
+    pool = sorted((q for q in lesson["questions"] if q in bank), key=rank)
+    chosen = []
+    for kinds in SLOTS:
+        match = [q for q in pool if bank[q]["type"] in kinds and q not in chosen]
+        if match:
+            chosen.append(match[0])
+    for qid in pool:  # a lesson lacking one kind still gets a full set
+        if len(chosen) >= PER_TOPIC:
             break
-        pool.sort(key=slot_rank)
-        chosen.append(pool[0]["id"])
-    rng.shuffle(chosen)
-    return chosen
+        if qid not in chosen:
+            chosen.append(qid)
+
+    missed = sorted((q for q in records if q in bank and q not in pool
+                     and _priority(records[q], today)[0] == 0), key=rank)
+    review = missed[:MAX_REVIEWS]
+    return chosen + review, review
 
 
 def get_today(today=None):
     today = today or dt.date.today()
     with LOCK:
         bank_ids = {q["id"] for q in all_questions()}
+        every = lessons.all_lessons()
         daily = config.read_json(_daily_path(), None)
-        if daily and daily.get("date") == today.isoformat() and set(daily["ids"]) <= bank_ids:
+        same_day = bool(daily) and daily.get("date") == today.isoformat()
+        if same_day and daily.get("topic") in every and set(daily["ids"]) <= bank_ids:
             return daily
-        ids = choose(today, all_questions(), _load_progress()["questions"])
-        daily = {"date": today.isoformat(), "ids": ids, "results": {},
-                 "completed": False, "notified": False}
+        progress = _load_progress()
+        topic = current_topic(progress["topics_done"], list(every))
+        ids, review = choose(today, every[topic], progress)
+        daily = {"date": today.isoformat(), "topic": topic, "ids": ids, "review": review,
+                 "results": {}, "completed": False,
+                 "notified": same_day and bool(daily.get("notified"))}
         config.write_json(_daily_path(), daily)
         return daily
 
@@ -123,7 +138,9 @@ def record_answer(qid, correct, response=None, today=None):
 
         if len(daily["results"]) == len(daily["ids"]):
             daily["completed"] = True
+            progress["topics_done"][daily["topic"]] = today.isoformat()
             progress["history"][today.isoformat()] = {
+                "topic": daily["topic"],
                 "answered": len(daily["ids"]),
                 "correct": sum(1 for r in daily["results"].values() if r["correct"]),
             }
@@ -133,12 +150,15 @@ def record_answer(qid, correct, response=None, today=None):
 
 
 def streak(history, today):
+    """Consecutive workdays completed. Weekends never break it, and count if you study."""
     day = today if today.isoformat() in history else today - dt.timedelta(days=1)
     n = 0
-    while day.isoformat() in history:
-        n += 1
+    while True:
+        if day.isoformat() in history:
+            n += 1
+        elif is_workday(day):
+            return n
         day -= dt.timedelta(days=1)
-    return n
 
 
 def stats(today=None):
@@ -160,8 +180,11 @@ def stats(today=None):
             t["seen"] += rec["seen"]
             t["correct"] += rec["correct"]
         topic_list = sorted(topics.values(), key=lambda t: (t["correct"] / t["seen"], -t["seen"]))
+        every = lessons.all_lessons()
         return {
             "streak": streak(progress["history"], today),
+            "topics_done": len([t for t in progress["topics_done"] if t in every]),
+            "topics_total": len(every),
             "days_completed": len(progress["history"]),
             "answered": seen,
             "correct": correct,
@@ -173,13 +196,25 @@ def stats(today=None):
 
 
 def today_payload(today=None):
-    daily = get_today(today)
-    bank = {q["id"]: q for q in all_questions()}
-    return {
-        "date": daily["date"],
-        "completed": daily["completed"],
-        "questions": [public(bank[i]) for i in daily["ids"]],
-        "results": daily["results"],
-        "stats": stats(today),
-        "time": config.load_config()["time"],
-    }
+    today = today or dt.date.today()
+    with LOCK:
+        daily = get_today(today)
+        every = lessons.all_lessons()
+        done = _load_progress()["topics_done"]
+        bank = {q["id"]: q for q in all_questions()}
+        upcoming = current_topic(done, list(every))
+        return {
+            "date": daily["date"],
+            "weekend": not is_workday(today),
+            "completed": daily["completed"],
+            "lesson": lessons.payload(daily["topic"], every),
+            "next_title": every[upcoming]["title"] if daily["completed"] else None,
+            "path": [{"slug": s, "title": l["title"], "module": l["module"], "done": done.get(s)}
+                     for s, l in every.items()],
+            "lessons_dir": str(lessons.LESSONS_DIR),
+            "questions": [public(bank[i]) for i in daily["ids"]],
+            "review": daily["review"],
+            "results": daily["results"],
+            "stats": stats(today),
+            "time": config.load_config()["time"],
+        }

@@ -1,1 +1,1 @@
-"""Learn Algorithms: five algorithm questions a day, delivered by notification."""
+"""Learn Algorithms: one topic every workday, delivered by notification."""

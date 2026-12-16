@@ -293,4 +293,13 @@ QUESTIONS = [
         """
         A list is a contiguous array, so removing the first element shifts every other element: O(n). A deque is a doubly-linked block structure with O(1) appends and pops at both ends. Using a list in BFS quietly turns O(V+E) into O(V²)-ish territory.
         """),
+    mcq("mcq-greedy-proof", "Greedy",
+        "When is a greedy algorithm guaranteed to give an optimal answer?",
+        "When you can show that taking the greedy choice never makes the final result worse",
+        ["Whenever the input is sorted", "Whenever it passes the sample test cases", "Whenever each step is O(1)"],
+        """
+        A greedy algorithm never revisits a choice, so each choice has to be provably safe. The usual proof is an **exchange argument**: take any optimal solution, swap in the greedy choice, and show it is no worse.
+
+        If you can find a counterexample, such as coins {1, 3, 4} making 6, use DP instead.
+        """),
 ]

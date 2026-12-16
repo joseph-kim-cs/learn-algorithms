@@ -1,0 +1,2863 @@
+{
+  "version": "1.0.0",
+  "kind": "knowledge",
+  "project": {
+    "name": "Algorithms Learning Path",
+    "languages": [
+      "markdown"
+    ],
+    "frameworks": [
+      "karpathy-wiki"
+    ],
+    "description": "Knowledge graph for Algorithms Learning Path",
+    "analyzedAt": "2026-12-16T22:23:06.637841+00:00",
+    "gitCommitHash": "a01aa027c0e068e6dd0a419ff77185afa3e6265d"
+  },
+  "nodes": [
+    {
+      "id": "article:arrays-hashing",
+      "type": "article",
+      "name": "Arrays and Hashing",
+      "filePath": "arrays-hashing.md",
+      "summary": "A hash map remembers what you have already seen and finds it again in O(1) on average. It is the most common way to turn an O(n\u00b2) solution into O(n).",
+      "tags": [
+        "foundations"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "big-o",
+          "two-pointers",
+          "prefix-sums"
+        ],
+        "category": "Foundations",
+        "content": "---\nbuilds_on: big-o\nquestions: fc-two-sum, fc-group-anagrams, fill-two-sum, mcq-hash-worst, bigo-hash-loop, bigo-dynamic-array, bigo-string-concat\n---\n# Arrays and Hashing\n\nA hash map remembers what you have already seen and finds it again in O(1) on average. It is the most common way to turn an O(n\u00b2) solution into O(n).\n\n## The idea\nAn **array** gives instant access by position, but finding a *value* means scanning. A **hash map** (`dict`) or **hash set** (`set`) gives instant access by value: it computes a number from the key and jumps straight to that slot.\n\nSo when you catch yourself writing an inner loop that searches for something, ask: could I have stored it in a map on the way past?\n\n## Walkthrough\nTwo Sum with `nums = [2, 7, 11, 15]` and `target = 9`:\n```text\ni=0  x=2  need 7  seen={}        not found, store 2 -> 0\ni=1  x=7  need 2  seen={2: 0}    found! answer [0, 1]\n```\n\n## Template\n```python\ndef two_sum(nums, target):\n    seen = {}                       # value -> index\n    for i, x in enumerate(nums):\n        if target - x in seen:      # look before storing\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n\nassert two_sum([2, 7, 11, 15], 9) == [0, 1]\nassert two_sum([3, 3], 6) == [0, 1]\n```\n\nGrouping is the other classic use: pick a key that is the same for items that belong together.\n```python\nfrom collections import defaultdict\n\ndef group_anagrams(words):\n    groups = defaultdict(list)\n    for w in words:\n        groups[\"\".join(sorted(w))].append(w)\n    return list(groups.values())\n\nassert group_anagrams([\"eat\", \"tea\", \"tan\"]) == [[\"eat\", \"tea\"], [\"tan\"]]\n```\n\n## Cost\nLookup, insert and delete are O(1) on average and O(n) in the worst case (many collisions). The price is O(n) extra memory.\n\n## Spot it when\n- \"Have I seen this before?\", \"find a pair\", \"count occurrences\", \"group by\".\n\n## Watch out for\n- Lists cannot be keys. Use a tuple or a string.\n- Inserting before checking can pair an element with itself.\n\n## Connections\n- [[big-o]]: why O(1) lookup changes the total.\n- [[two-pointers]]: the O(1)-memory alternative when the data is sorted.\n- [[prefix-sums]]: a hash map of running totals solves subarray problems.\n",
+        "backlinks": [
+          "article:big-o",
+          "article:prefix-sums",
+          "article:sliding-window",
+          "article:two-pointers"
+        ]
+      }
+    },
+    {
+      "id": "article:backtracking",
+      "type": "article",
+      "name": "Backtracking",
+      "filePath": "backtracking.md",
+      "summary": "A systematic way to try every possibility: make a choice, explore what follows, undo the choice, try the next.",
+      "tags": [
+        "trees and search"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "graph-dfs",
+          "dp-basics"
+        ],
+        "category": "Trees and Search",
+        "content": "---\nbuilds_on: recursion, stacks\nquestions: mcq-backtracking-pattern, bigo-subsets, bigo-permutations, fc-subsets, fc-permutations, fc-word-search, fill-subsets\n---\n# Backtracking\n\nA systematic way to try every possibility: make a choice, explore what follows, undo the choice, try the next.\n\n## The idea\nPicture a decision tree. Each level decides one more thing. You walk it depth first with one shared `path`, which is why undoing matters: the next branch needs a clean state.\n\n```text\nchoose -> explore -> un-choose\n```\n\n## Walkthrough\nAll subsets of `[1, 2, 3]`:\n```text\n[]\n\u251c\u2500 [1]\n\u2502  \u251c\u2500 [1,2]\n\u2502  \u2502  \u2514\u2500 [1,2,3]\n\u2502  \u2514\u2500 [1,3]\n\u251c\u2500 [2]\n\u2502  \u2514\u2500 [2,3]\n\u2514\u2500 [3]\n```\n\n## Template\n```python\ndef subsets(nums):\n    res, path = [], []\n\n    def explore(start):\n        res.append(path[:])              # record a copy\n        for i in range(start, len(nums)):\n            path.append(nums[i])         # choose\n            explore(i + 1)               # explore\n            path.pop()                   # un-choose\n\n    explore(0)\n    return res\n\nassert subsets([1, 2, 3]) == [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]\n```\n\nFor permutations order matters, so loop over everything not yet used:\n```python\ndef permutations(nums):\n    res = []\n\n    def explore(path, left):\n        if not left:\n            res.append(path)\n        for i, x in enumerate(left):\n            explore(path + [x], left[:i] + left[i + 1:])\n\n    explore([], nums)\n    return res\n\nassert len(permutations([1, 2, 3])) == 6\n```\n\n## Cost\nExponential: there are 2\u207f subsets and n! permutations. Use it when `n` is small, and **prune** branches that cannot succeed.\n\n## Spot it when\n- \"Return all...\", combinations, puzzles, N-Queens, Sudoku.\n\n## Watch out for\n- Appending `path` instead of `path[:]` leaves every result pointing at the same list.\n\n## Connections\n- [[recursion]]: the engine.\n- [[graph-dfs]]: backtracking is DFS over a tree of choices.\n- [[dp-basics]]: if branches repeat the same work, cache instead.\n",
+        "backlinks": [
+          "article:bit-manipulation",
+          "article:tries"
+        ]
+      }
+    },
+    {
+      "id": "article:big-o",
+      "type": "article",
+      "name": "Big-O Notation",
+      "filePath": "big-o.md",
+      "summary": "Big-O describes how the work your code does grows as the input grows, ignoring constants. It is the yardstick for every other topic.",
+      "tags": [
+        "foundations"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "arrays-hashing"
+        ],
+        "category": "Foundations",
+        "content": "---\nquestions: bigo-single-loop, bigo-nested-loops, bigo-triangular, bigo-halving-loop, bigo-n-log-n-loop, bigo-sequential, bigo-sqrt, bigo-two-vars, bigo-halving-sum, fc-big-o\n---\n# Big-O Notation\n\nBig-O describes how the work your code does grows as the input grows, ignoring constants. It is the yardstick for every other topic.\n\n## The idea\nDon't time the code. Count how the number of basic steps scales with `n`. If doubling `n` doubles the work, it is O(n). If doubling `n` quadruples it, it is O(n\u00b2). If doubling `n` adds just one step, it is O(log n).\n\nConstants and smaller terms drop: `3n\u00b2 + 10n + 7` is O(n\u00b2), because for large `n` only the n\u00b2 part matters.\n\n## Walkthrough\n```text\nn = 8\nsingle loop:        8 steps          O(n)\ntwo nested loops:   8 x 8 = 64       O(n\u00b2)\nhalve until 1:      8 -> 4 -> 2 -> 1 O(log n), 3 halvings\nloop of halvings:   8 x 3 = 24       O(n log n)\n```\n\n## Three rules that answer most questions\n1. Loops one after another **add**: O(n) then O(n) is still O(n).\n2. Loops inside each other **multiply**: n times m is O(n\u00b7m).\n3. A loop that halves or doubles its counter is **logarithmic**.\n\n```python\ndef count_halvings(n):\n    steps = 0\n    while n > 1:\n        n //= 2\n        steps += 1\n    return steps\n\nassert count_halvings(8) == 3\nassert count_halvings(1024) == 10   # 128x more input, only 7 more steps\n```\n\n## Cost\nOrder from fast to slow: O(1), O(log n), O(n), O(n log n), O(n\u00b2), O(2\u207f), O(n!). As a rough guide, for n = 100,000 anything up to O(n log n) is comfortable and O(n\u00b2) is usually too slow.\n\n## Watch out for\n- Hidden loops: `x in some_list`, slicing, and `list.pop(0)` are each O(n).\n- A nested loop is not automatically O(n\u00b2). If the inner work shrinks geometrically, it can sum to O(n).\n- State **space** complexity too: extra memory you allocate, including the recursion stack.\n\n## Connections\n- [[recursion]]: counting work when a function calls itself.\n- [[arrays-hashing]]: the first place you trade memory to lower Big-O.\n",
+        "backlinks": [
+          "article:arrays-hashing",
+          "article:binary-search",
+          "article:bit-manipulation",
+          "article:recursion"
+        ]
+      }
+    },
+    {
+      "id": "article:binary-search-trees",
+      "type": "article",
+      "name": "Binary Search Trees",
+      "filePath": "binary-search-trees.md",
+      "summary": "A binary tree where everything in the left subtree is smaller than the node and everything on the right is larger. It is binary search as a data structure.",
+      "tags": [
+        "trees and search"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "binary-search",
+          "tree-traversal",
+          "heaps"
+        ],
+        "category": "Trees and Search",
+        "content": "---\nbuilds_on: tree-traversal, binary-search\nquestions: mcq-bst-inorder, mcq-avl-balance, fc-validate-bst, fill-validate-bst\n---\n# Binary Search Trees\n\nA binary tree where everything in the left subtree is smaller than the node and everything on the right is larger. It is binary search as a data structure.\n\n## The idea\nAt each node you know which side your value must be on, so you follow a single path from the root. Unlike a sorted array, inserting does not require shifting anything.\n\nThe rule applies to the **whole subtree**, not just the direct children. That is the most common mistake.\n\n## Walkthrough\n```text\n        8\n       / \\\n      3   10\n     / \\    \\\n    1   6    14\nfind 6:  8 (go left) -> 3 (go right) -> 6, found\nin-order visit: 1 3 6 8 10 14  (sorted!)\n```\n\n## Template\n```python\nclass T:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef contains(node, x):\n    while node and node.val != x:\n        node = node.left if x < node.val else node.right\n    return node is not None\n\ndef is_bst(node, lo=float(\"-inf\"), hi=float(\"inf\")):\n    if not node:\n        return True\n    if not lo < node.val < hi:          # bounds from all ancestors\n        return False\n    return is_bst(node.left, lo, node.val) and is_bst(node.right, node.val, hi)\n\ntree = T(8, T(3, T(1), T(6)), T(10, None, T(14)))\nassert contains(tree, 6) and not contains(tree, 7)\nassert is_bst(tree)\nassert not is_bst(T(5, T(4), T(6, T(3), T(7))))   # 3 is right of 5\n```\n\n## Cost\nSearch, insert and delete are O(h). Balanced trees (AVL, red-black) keep `h` near log n. Inserting sorted data into a plain BST makes a chain with `h = n`.\n\n## Spot it when\n- \"Kth smallest\", \"range between\", \"next larger value\" in a tree.\n\n## Watch out for\n- In-order traversal is your shortcut: it lists values in sorted order.\n\n## Connections\n- [[binary-search]]: the same halving idea.\n- [[tree-traversal]]: in-order is a DFS.\n- [[heaps]]: another tree with an ordering rule, but a weaker one.\n",
+        "backlinks": [
+          "article:binary-search",
+          "article:tree-traversal"
+        ]
+      }
+    },
+    {
+      "id": "article:binary-search",
+      "type": "article",
+      "name": "Binary Search",
+      "filePath": "binary-search.md",
+      "summary": "Check the middle, throw away the half that cannot contain the answer, repeat. A million items take about 20 checks.",
+      "tags": [
+        "core structures"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "big-o",
+          "binary-search-trees",
+          "sorting"
+        ],
+        "category": "Core Structures",
+        "content": "---\nbuilds_on: big-o\nquestions: mcq-binary-search-precondition, mcq-binary-search-answer, bigo-binary-search, fc-binary-search-template, fc-rotated-search, fc-koko, fc-find-peak, fill-binary-search, fill-koko\n---\n# Binary Search\n\nCheck the middle, throw away the half that cannot contain the answer, repeat. A million items take about 20 checks.\n\n## The idea\nIt works whenever one test splits the search space into two clean regions: all \"no\" then all \"yes\". Sorted arrays are the obvious case, but the space can also be a range of possible **answers**, such as speeds or capacities.\n\n## Walkthrough\nFind 7 in `[1, 3, 5, 7, 9, 11]`:\n```text\nlo=0 hi=5  mid=2  value 5 < 7   -> lo=3\nlo=3 hi=5  mid=4  value 9 > 7   -> hi=3\nlo=3 hi=3  mid=3  value 7       found at index 3\n```\n\n## Template\n```python\ndef search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:                 # range is inclusive\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\ndef first_true(lo, hi, ok):         # smallest value where ok() holds\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if ok(mid):\n            hi = mid                # mid might be the answer\n        else:\n            lo = mid + 1\n    return lo\n\nassert search([1, 3, 5, 7, 9, 11], 7) == 3\nassert search([1, 3], 2) == -1\nassert first_true(1, 100, lambda x: x * x >= 50) == 8\n```\n\n## Cost\nO(log n) checks, O(1) space. For search-on-the-answer, multiply by the cost of one check.\n\n## Spot it when\n- Sorted input, or \"minimum value such that...\" / \"maximum value such that...\"\n\n## Watch out for\n- Pick one template and keep its rules. Mixing `lo <= hi` with `hi = mid` loops forever.\n\n## Connections\n- [[big-o]]: why halving gives a logarithm.\n- [[binary-search-trees]]: the same halving, built into a data structure.\n- [[sorting]]: often the step that makes binary search possible.\n",
+        "backlinks": [
+          "article:binary-search-trees",
+          "article:dp-choices",
+          "article:sorting"
+        ]
+      }
+    },
+    {
+      "id": "article:bit-manipulation",
+      "type": "article",
+      "name": "Bit Manipulation",
+      "filePath": "bit-manipulation.md",
+      "summary": "Working directly with the 0s and 1s of a number. A few tricks solve a whole family of problems.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "big-o",
+          "backtracking",
+          "dp-basics"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: big-o\nquestions: mcq-bit-trick, fc-single-number, fc-counting-bits, fill-count-bits\n---\n# Bit Manipulation\n\nWorking directly with the 0s and 1s of a number. A few tricks solve a whole family of problems.\n\n## The idea\nThe operators: `&` (both), `|` (either), `^` (different), `<<` and `>>` (shift left or right).\n\nThe key fact about XOR: `a ^ a == 0` and `a ^ 0 == a`. Pairs cancel out, in any order.\n\n## Walkthrough\n```text\nn          = 12 = 1100\nn - 1      = 11 = 1011\nn & (n-1)  =  8 = 1000   (lowest 1 bit removed)\n\nsingle number in [4, 1, 4]:\n0 ^ 4 = 4,  4 ^ 1 = 5,  5 ^ 4 = 1\n```\n\n## Template\n```python\ndef single_number(nums):\n    result = 0\n    for x in nums:\n        result ^= x\n    return result\n\ndef count_ones(n):\n    count = 0\n    while n:\n        n &= n - 1          # drop the lowest 1\n        count += 1\n    return count\n\nassert single_number([4, 1, 4]) == 1\nassert count_ones(12) == 2\nassert (1 << 3) == 8 and (13 >> 1) == 6 and 13 & 1 == 1\n```\n\n## Cost\nEach operation is O(1) for fixed-width numbers, and these tricks use O(1) extra space.\n\n## Spot it when\n- \"Appears twice except one\", \"without extra space\", subsets as bit masks, powers of two.\n\n## Watch out for\n- In C, C++ and Java, `==` binds tighter than `&`, `^` and `|`, so `x & 1 == 0` means `x & (1 == 0)`. Add parentheses. (Python groups it the way you'd expect.)\n- Python integers have no fixed width, so negative numbers behave differently than in Java or C++.\n\n## Connections\n- [[big-o]]: constant space beats a hash set here.\n- [[backtracking]]: a bit mask can represent which items are used.\n- [[dp-basics]]: counting bits reuses smaller answers.\n",
+        "backlinks": []
+      }
+    },
+    {
+      "id": "article:dp-2d",
+      "type": "article",
+      "name": "Two-Dimensional DP",
+      "filePath": "dp-2d.md",
+      "summary": "When a state needs two numbers, such as a position in two strings or a cell in a grid, the table becomes a grid.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "dp-basics",
+          "dp-choices"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: dp-basics, dp-choices\nquestions: bigo-dp-grid, bigo-lcs, fc-lcs, fc-edit-distance, fc-unique-paths, fill-lcs\n---\n# Two-Dimensional DP\n\nWhen a state needs two numbers, such as a position in two strings or a cell in a grid, the table becomes a grid.\n\n## The idea\nFor two strings, let `dp[i][j]` describe the first `i` characters of one and the first `j` of the other. Compare the two last characters and the problem shrinks by one in one or both directions.\n\n## Walkthrough\nLongest common subsequence of `\"ace\"` and `\"abcde\"`:\n```text\n        \"\"  a  b  c  d  e\n    \"\"   0  0  0  0  0  0\n    a    0  1  1  1  1  1\n    c    0  1  1  2  2  2\n    e    0  1  1  2  2  3   <- answer\n```\nA match takes the diagonal plus one. Otherwise take the better of above or left.\n\n## Template\n```python\ndef lcs(a, b):\n    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]\n    for i, x in enumerate(a, 1):\n        for j, y in enumerate(b, 1):\n            if x == y:\n                dp[i][j] = dp[i-1][j-1] + 1\n            else:\n                dp[i][j] = max(dp[i-1][j], dp[i][j-1])\n    return dp[-1][-1]\n\ndef unique_paths(m, n):                # moves: right or down\n    row = [1] * n\n    for _ in range(1, m):\n        for j in range(1, n):\n            row[j] += row[j-1]         # above + left\n    return row[-1]\n\nassert lcs(\"ace\", \"abcde\") == 3\nassert unique_paths(3, 7) == 28\n```\n\n## Cost\nO(m\u00b7n) time. If each row only needs the previous one, space drops to O(n).\n\n## Spot it when\n- Two sequences (LCS, edit distance), or moving through a grid.\n\n## Watch out for\n- `[[0] * n] * m` makes `m` references to one row. Use a list comprehension.\n- The extra row and column of zeros represent empty prefixes.\n\n## Connections\n- [[dp-basics]]: same method, one more index.\n- [[dp-choices]]: each cell picks the best of a few moves.\n",
+        "backlinks": [
+          "article:dp-choices"
+        ]
+      }
+    },
+    {
+      "id": "article:dp-basics",
+      "type": "article",
+      "name": "Dynamic Programming Basics",
+      "filePath": "dp-basics.md",
+      "summary": "Solve each subproblem once, remember the answer, and build bigger answers from it.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "dp-choices",
+          "greedy"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: recursion, arrays-hashing\nquestions: mcq-memo-topdown, mcq-kadane, fc-climbing-stairs, fc-house-robber, fc-kadane-card, fill-house-robber, fill-kadane\n---\n# Dynamic Programming Basics\n\nSolve each subproblem once, remember the answer, and build bigger answers from it.\n\n## The idea\nDP applies when a problem breaks into smaller problems that **repeat**. Work through four questions:\n\n1. What does one state mean, in a sentence?\n2. How does it follow from smaller states?\n3. What are the smallest states?\n4. In what order must they be computed?\n\n## Walkthrough\nHouse Robber: you can't rob two neighbors. Let `best(i)` be the most you can take from the first `i` houses.\n```text\nhouses     2   7   9   3   1\nskip it    0   2   7  11  11     (best so far)\nrob it     2   7  11  10  12     (house + best from two back)\nbest       2   7  11  11  12\n```\n\n## Template\nStart with the recursion and cache it (top-down):\n```python\nfrom functools import lru_cache\n\ndef climb(n):                     # 1 or 2 steps at a time\n    @lru_cache(maxsize=None)\n    def ways(i):\n        return 1 if i <= 1 else ways(i - 1) + ways(i - 2)\n    return ways(n)\n\nassert climb(5) == 8\n```\n\nThen, if you only need recent states, keep just those (bottom-up):\n```python\ndef rob(nums):\n    two_back = one_back = 0\n    for x in nums:\n        two_back, one_back = one_back, max(one_back, two_back + x)\n    return one_back\n\nassert rob([2, 7, 9, 3, 1]) == 12\nassert rob([]) == 0\n```\n\n## Cost\n(Number of states) x (work per state). Both examples are O(n) time, and the rolling version is O(1) space.\n\n## Spot it when\n- \"How many ways\", \"maximum / minimum\", where each choice affects later choices.\n\n## Watch out for\n- If you can't state what `dp[i]` means in one sentence, don't write code yet.\n\n## Connections\n- [[recursion]]: DP is recursion that remembers.\n- [[dp-choices]]: several options per state.\n- [[greedy]]: when you can skip the table entirely.\n",
+        "backlinks": [
+          "article:backtracking",
+          "article:bit-manipulation",
+          "article:dp-2d",
+          "article:dp-choices",
+          "article:prefix-sums",
+          "article:recursion",
+          "article:topological-sort"
+        ]
+      }
+    },
+    {
+      "id": "article:dp-choices",
+      "type": "article",
+      "name": "DP with Choices (Coin Change)",
+      "filePath": "dp-choices.md",
+      "summary": "When each state has several possible last moves, try them all and keep the best.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "dp-basics",
+          "binary-search",
+          "dp-2d"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: dp-basics\nquestions: mcq-coin-change-greedy, mcq-lis-optimal, fc-coin-change, fill-coin-change\n---\n# DP with Choices (Coin Change)\n\nWhen each state has several possible last moves, try them all and keep the best.\n\n## The idea\nAsk: \"what was the **last** choice?\" For making an amount from coins, the last coin was one of your coins `c`, and before it you had made `amount - c` as cheaply as possible.\n\n## Walkthrough\nCoins `{1, 3, 4}`, amount 6:\n```text\namount   0  1  2  3  4  5  6\ncoins    0  1  2  1  1  2  2    <- 6 = 3 + 3\ngreedy would take 4 + 1 + 1 = 3 coins\n```\n\n## Template\n```python\ndef coin_change(coins, amount):\n    INF = float(\"inf\")\n    dp = [0] + [INF] * amount          # dp[a] = fewest coins for a\n    for a in range(1, amount + 1):\n        for c in coins:\n            if c <= a:\n                dp[a] = min(dp[a], dp[a - c] + 1)\n    return dp[amount] if dp[amount] != INF else -1\n\nassert coin_change([1, 3, 4], 6) == 2\nassert coin_change([2], 3) == -1\n```\n\n**Longest Increasing Subsequence** follows the same shape: the best chain ending at `i` extends the best smaller chain before it.\n```python\ndef lis(nums):\n    best = [1] * len(nums)\n    for i in range(len(nums)):\n        for j in range(i):\n            if nums[j] < nums[i]:\n                best[i] = max(best[i], best[j] + 1)\n    return max(best, default=0)\n\nassert lis([10, 9, 2, 5, 3, 7, 18]) == 4\n```\n\n## Cost\nCoin change: O(amount x coins). The LIS above is O(n\u00b2); a binary search version is O(n log n).\n\n## Spot it when\n- \"Fewest / most items to reach a target\", knapsack, partitioning.\n\n## Watch out for\n- Represent impossible states with infinity, and convert at the end.\n- When counting combinations, loop over coins on the outside.\n\n## Connections\n- [[dp-basics]]: the four questions.\n- [[binary-search]]: the trick behind fast LIS.\n- [[dp-2d]]: when one index is not enough.\n",
+        "backlinks": [
+          "article:dp-2d",
+          "article:dp-basics",
+          "article:greedy"
+        ]
+      }
+    },
+    {
+      "id": "article:graph-bfs",
+      "type": "article",
+      "name": "Graphs and Breadth-First Search",
+      "filePath": "graph-bfs.md",
+      "summary": "A graph is things (nodes) joined by connections (edges). BFS explores it in rings: everything one step away, then two, then three.",
+      "tags": [
+        "graphs"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "tree-traversal",
+          "graph-dfs",
+          "shortest-paths"
+        ],
+        "category": "Graphs",
+        "content": "---\nbuilds_on: tree-traversal, arrays-hashing\nquestions: mcq-bfs-queue, mcq-shortest-path-unweighted, mcq-multi-source-bfs, mcq-deque, bigo-bfs-space, bigo-list-pop0, fc-rotting-oranges, fill-grid-bfs\n---\n# Graphs and Breadth-First Search\n\nA graph is things (nodes) joined by connections (edges). BFS explores it in rings: everything one step away, then two, then three.\n\n## The idea\nKeep a **queue** of places to visit, first in, first out, and a **visited** set so cycles don't trap you. Because nearer nodes come out first, the first time BFS reaches a node is by the fewest steps.\n\nA grid is also a graph: each cell is a node and its four neighbors are edges.\n\n## Walkthrough\n```text\nedges: A-B, A-C, B-D, C-D, D-E\nstart A\nring 0: A\nring 1: B C\nring 2: D        (reached once, though two paths lead there)\nring 3: E\n```\n\n## Template\n```python\nfrom collections import deque\n\ndef distances(graph, start):\n    dist = {start: 0}                  # doubles as visited\n    q = deque([start])\n    while q:\n        u = q.popleft()\n        for v in graph[u]:\n            if v not in dist:\n                dist[v] = dist[u] + 1  # mark when you enqueue\n                q.append(v)\n    return dist\n\ng = {\"A\": \"BC\", \"B\": \"AD\", \"C\": \"AD\", \"D\": \"BCE\", \"E\": \"D\"}\nassert distances(g, \"A\") == {\"A\": 0, \"B\": 1, \"C\": 1, \"D\": 2, \"E\": 3}\n```\n\n**Multi-source BFS** starts the queue with several nodes at distance 0, as when many rotten oranges spread at once.\n\n## Cost\nO(V + E) time and O(V) space, for `V` nodes and `E` edges.\n\n## Spot it when\n- \"Fewest moves\", \"shortest path\" with equal step costs, \"minutes until everything spreads\".\n\n## Watch out for\n- Mark visited when you **add** to the queue, not when you remove, or nodes get queued twice.\n- Use `deque.popleft()`; `list.pop(0)` is O(n).\n\n## Connections\n- [[tree-traversal]]: level order is BFS on a tree.\n- [[graph-dfs]]: the other way to explore.\n- [[shortest-paths]]: what to do when steps have different costs.\n",
+        "backlinks": [
+          "article:graph-dfs",
+          "article:shortest-paths",
+          "article:topological-sort",
+          "article:tree-traversal"
+        ]
+      }
+    },
+    {
+      "id": "article:graph-dfs",
+      "type": "article",
+      "name": "Depth-First Search on Graphs",
+      "filePath": "graph-dfs.md",
+      "summary": "Follow one path as far as it goes, then back up and try the next. It is the natural tool for connected regions and cycles.",
+      "tags": [
+        "graphs"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "graph-bfs",
+          "topological-sort",
+          "union-find"
+        ],
+        "category": "Graphs",
+        "content": "---\nbuilds_on: graph-bfs, recursion\nquestions: mcq-islands-complexity, mcq-cycle-directed, bigo-graph-traversal, fc-num-islands, fc-clone-graph, fill-num-islands\n---\n# Depth-First Search on Graphs\n\nFollow one path as far as it goes, then back up and try the next. It is the natural tool for connected regions and cycles.\n\n## The idea\nDFS is recursion plus a `visited` set. Starting it once reaches everything connected to the start. So the number of times you have to *start* it is the number of separate pieces.\n\n## Walkthrough\nCounting islands:\n```text\n1 1 0        start at (0,0): flood marks the top-left three\n1 0 0        next unvisited land is (2,2): a second start\n0 0 1        answer: 2 islands\n```\n\n## Template\n```python\ndef count_islands(rows):\n    land = {(r, c) for r, row in enumerate(rows)\n                   for c, ch in enumerate(row) if ch == \"1\"}\n    seen = set()\n\n    def flood(r, c):\n        if (r, c) not in land or (r, c) in seen:\n            return\n        seen.add((r, c))\n        for nr, nc in ((r+1, c), (r-1, c), (r, c+1), (r, c-1)):\n            flood(nr, nc)\n\n    count = 0\n    for cell in sorted(land):\n        if cell not in seen:\n            flood(*cell)\n            count += 1\n    return count\n\nassert count_islands([\"110\", \"100\", \"001\"]) == 2\n```\n\n**Cycles in a directed graph** need three states: unvisited, *on the current path*, and finished. Meeting a node that is on the current path means a cycle.\n\n## Cost\nO(V + E). For an `m` by `n` grid that is O(m\u00b7n). The recursion stack can grow to O(V).\n\n## Spot it when\n- Count regions, check connectivity, clone a graph, detect cycles, find any path.\n\n## Watch out for\n- Forgetting `visited` loops forever.\n- Python's recursion limit is about 1000; use an explicit stack for large inputs.\n\n## Connections\n- [[graph-bfs]]: better when you need the shortest path.\n- [[topological-sort]]: ordering built on cycle detection.\n- [[union-find]]: another way to count connected pieces.\n",
+        "backlinks": [
+          "article:backtracking",
+          "article:graph-bfs",
+          "article:stacks",
+          "article:topological-sort",
+          "article:union-find"
+        ]
+      }
+    },
+    {
+      "id": "article:greedy",
+      "type": "article",
+      "name": "Greedy Algorithms",
+      "filePath": "greedy.md",
+      "summary": "Make the best-looking choice now and never revisit it. Fast and simple, but only correct for some problems.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "dp-choices",
+          "intervals",
+          "shortest-paths"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: dp-choices, sorting\nquestions: fc-jump-game, mcq-greedy-proof, fill-jump-game\n---\n# Greedy Algorithms\n\nMake the best-looking choice now and never revisit it. Fast and simple, but only correct for some problems.\n\n## The idea\nA greedy choice is safe when picking it can never make the final result worse. Argue it with an **exchange**: take any optimal solution, swap in the greedy choice, and show it is still just as good. If you can't, look for a counterexample and reach for DP.\n\n## Walkthrough\nJump Game: each value is the furthest you can jump from that spot.\n```text\nindex      0  1  2  3  4\nnums       2  3  1  1  4\nfarthest   2  4  4  4  8    every index is within reach: True\n\nnums       3  2  1  0  4\nfarthest   3  3  3  3       index 4 > 3: stuck, False\n```\n\n## Template\n```python\ndef can_jump(nums):\n    farthest = 0\n    for i, step in enumerate(nums):\n        if i > farthest:                # cannot even get here\n            return False\n        farthest = max(farthest, i + step)\n    return True\n\nassert can_jump([2, 3, 1, 1, 4])\nassert not can_jump([3, 2, 1, 0, 4])\n```\n\n## Cost\nUsually O(n), or O(n log n) when sorting comes first.\n\n## Spot it when\n- Scheduling, \"minimum number of...\", where one obvious ordering exists.\n\n## Watch out for\n- Greedy fails for coins `{1, 3, 4}` making 6. A plausible rule is not a proof.\n- The hard part is choosing **what** to be greedy about.\n\n## Connections\n- [[dp-choices]]: the fallback when greedy is wrong.\n- [[intervals]]: the classic greedy setting.\n- [[shortest-paths]]: Dijkstra is greedy and provably right for non-negative weights.\n",
+        "backlinks": [
+          "article:dp-basics",
+          "article:heaps",
+          "article:intervals",
+          "article:shortest-paths",
+          "article:union-find"
+        ]
+      }
+    },
+    {
+      "id": "article:heaps",
+      "type": "article",
+      "name": "Heaps and Priority Queues",
+      "filePath": "heaps.md",
+      "summary": "A heap always hands you the smallest item quickly, even while new items keep arriving.",
+      "tags": [
+        "trees and search"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "tree-traversal",
+          "shortest-paths",
+          "greedy"
+        ],
+        "category": "Trees and Search",
+        "content": "---\nbuilds_on: tree-traversal, big-o\nquestions: mcq-heap-array, mcq-topk-stream, bigo-heapify, bigo-heap-pushes, fc-kth-largest, fc-top-k-frequent, fill-kth-largest\n---\n# Heaps and Priority Queues\n\nA heap always hands you the smallest item quickly, even while new items keep arriving.\n\n## The idea\nIt is a tree kept in an array with one rule: each parent is no larger than its children. So the minimum sits at the top. The rest is only partly ordered, which is why updates are cheap.\n\nThe children of index `i` are at `2i+1` and `2i+2`.\n\n## Walkthrough\nKeep the 2 largest of `5, 1, 9, 3` in a min-heap of size 2:\n```text\npush 5        [5]\npush 1        [1,5]\npush 9        [1,5,9] -> too big, pop 1 -> [5,9]\npush 3        [3,9,5] -> too big, pop 3 -> [5,9]\ntop = 5 = the 2nd largest\n```\n\n## Template\n```python\nimport heapq\n\ndef kth_largest(nums, k):\n    heap = []\n    for x in nums:\n        heapq.heappush(heap, x)\n        if len(heap) > k:\n            heapq.heappop(heap)       # drop the smallest\n    return heap[0]\n\nassert kth_largest([5, 1, 9, 3], 2) == 5\n\n# Python only has a min-heap; negate values for a max-heap\nh = [-x for x in [2, 7, 4]]\nheapq.heapify(h)\nassert -heapq.heappop(h) == 7\n```\n\n## Cost\nPeek O(1). Push and pop O(log n). `heapify` on a whole list is O(n). Keeping the top `k` of `n` items is O(n log k).\n\n## Spot it when\n- \"K largest / smallest / closest / most frequent\".\n- \"Repeatedly take the cheapest next thing\".\n\n## Watch out for\n- For the k **largest**, use a **min**-heap, so the one to evict is on top.\n- A heap cannot search for an arbitrary value quickly.\n\n## Connections\n- [[tree-traversal]]: a heap is a complete binary tree.\n- [[shortest-paths]]: Dijkstra is driven by a heap.\n- [[greedy]]: heaps supply the best next choice.\n",
+        "backlinks": [
+          "article:binary-search-trees",
+          "article:intervals",
+          "article:shortest-paths"
+        ]
+      }
+    },
+    {
+      "id": "article:intervals",
+      "type": "article",
+      "name": "Intervals",
+      "filePath": "intervals.md",
+      "summary": "Problems about ranges such as meetings or bookings. Sort them first and most become a single pass.",
+      "tags": [
+        "dynamic programming and beyond"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "sorting",
+          "greedy",
+          "heaps"
+        ],
+        "category": "Dynamic Programming and Beyond",
+        "content": "---\nbuilds_on: sorting, greedy\nquestions: mcq-intervals-sort, fc-merge-intervals, fc-non-overlapping, fill-merge-intervals\n---\n# Intervals\n\nProblems about ranges such as meetings or bookings. Sort them first and most become a single pass.\n\n## The idea\nTwo intervals overlap when each starts before the other ends. After sorting, you only need to compare each interval with the last one you kept.\n\n- **Merging** them: sort by **start**.\n- **Keeping as many as possible** without overlap: sort by **end**, because finishing early leaves the most room.\n\n## Walkthrough\n```text\nsorted by start: [1,3] [2,6] [8,10]\nkeep [1,3]\n[2,6] starts at 2 <= 3  -> merge into [1,6]\n[8,10] starts at 8 > 6  -> new interval\nresult: [1,6] [8,10]\n```\n\n## Template\n```python\ndef merge(intervals):\n    out = []\n    for start, end in sorted(intervals):\n        if out and start <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], end)\n        else:\n            out.append([start, end])\n    return out\n\ndef max_non_overlapping(intervals):\n    count, free_at = 0, float(\"-inf\")\n    for start, end in sorted(intervals, key=lambda iv: iv[1]):\n        if start >= free_at:\n            count += 1\n            free_at = end\n    return count\n\nassert merge([(1, 3), (8, 10), (2, 6)]) == [[1, 6], [8, 10]]\nassert max_non_overlapping([(1, 2), (2, 3), (3, 4), (1, 3)]) == 3\n```\n\n## Cost\nO(n log n) for the sort, then O(n).\n\n## Spot it when\n- Meeting rooms, calendars, \"minimum removals\", \"minimum arrows\".\n\n## Watch out for\n- Decide whether touching ends count as overlapping.\n- Use `max` when merging: the new interval may sit inside the old one.\n\n## Connections\n- [[sorting]]: the essential first step.\n- [[greedy]]: sorting by end is a greedy choice.\n- [[heaps]]: track how many rooms are busy at once.\n",
+        "backlinks": [
+          "article:greedy",
+          "article:sorting"
+        ]
+      }
+    },
+    {
+      "id": "article:linked-lists",
+      "type": "article",
+      "name": "Linked Lists",
+      "filePath": "linked-lists.md",
+      "summary": "A chain of nodes where each points to the next. You cannot jump to position `i`, but you can rewire links in O(1).",
+      "tags": [
+        "core structures"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "two-pointers",
+          "tree-traversal"
+        ],
+        "category": "Core Structures",
+        "content": "---\nbuilds_on: two-pointers\nquestions: mcq-floyd-cycle, fc-reverse-list, fc-fast-slow, fc-merge-lists, fill-reverse-list, fill-cycle\n---\n# Linked Lists\n\nA chain of nodes where each points to the next. You cannot jump to position `i`, but you can rewire links in O(1).\n\n## The idea\nAlmost every linked list problem is careful pointer bookkeeping. Before you overwrite `node.next`, save what it pointed to, or the rest of the list is lost.\n\nTwo tools cover most questions:\n\n- A **dummy head** so the first node needs no special case.\n- **Fast and slow pointers**: one moves two steps while the other moves one.\n\n## Walkthrough\nReversing `1 -> 2 -> 3`:\n```text\nprev=None cur=1   save 2, point 1 at None\nprev=1    cur=2   save 3, point 2 at 1\nprev=2    cur=3   save None, point 3 at 2\nprev=3    cur=None  done, new head is 3\n```\n\n## Template\n```python\nclass Node:\n    def __init__(self, val, next=None):\n        self.val, self.next = val, next\n\ndef reverse(head):\n    prev, cur = None, head\n    while cur:\n        nxt = cur.next          # save first\n        cur.next = prev         # rewire\n        prev, cur = cur, nxt    # advance\n    return prev\n\ndef has_cycle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow, fast = slow.next, fast.next.next\n        if slow is fast:\n            return True\n    return False\n\nhead = reverse(Node(1, Node(2, Node(3))))\nassert (head.val, head.next.val, head.next.next.val) == (3, 2, 1)\nloop = Node(1, Node(2))\nloop.next.next = loop\nassert has_cycle(loop) and not has_cycle(head)\n```\n\n## Cost\nTraversal is O(n). Reversal and cycle detection use O(1) extra space.\n\n## Spot it when\n- Reverse, merge, reorder, find the middle, detect a loop.\n\n## Watch out for\n- Test empty and one-node lists.\n- `fast.next.next` needs both `fast` and `fast.next` to exist.\n\n## Connections\n- [[two-pointers]]: fast and slow are two pointers.\n- [[tree-traversal]]: trees are nodes with two links instead of one.\n",
+        "backlinks": [
+          "article:two-pointers"
+        ]
+      }
+    },
+    {
+      "id": "article:prefix-sums",
+      "type": "article",
+      "name": "Prefix Sums",
+      "filePath": "prefix-sums.md",
+      "summary": "Precompute running totals once, and the sum of any range becomes a single subtraction.",
+      "tags": [
+        "core structures"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "arrays-hashing",
+          "sliding-window",
+          "dp-basics"
+        ],
+        "category": "Core Structures",
+        "content": "---\nbuilds_on: arrays-hashing\nquestions: mcq-prefix-sum, fc-prefix-pivot, fc-subarray-sum-k, fc-product-except-self, fill-product-except-self\n---\n# Prefix Sums\n\nPrecompute running totals once, and the sum of any range becomes a single subtraction.\n\n## The idea\nLet `prefix[i]` be the sum of the first `i` items. Then the sum of items `l` through `r` is `prefix[r+1] - prefix[l]`: everything up to `r`, minus everything before `l`.\n\nIt is like a car's odometer. The distance of one leg is the reading at the end minus the reading at the start.\n\n## Walkthrough\n```text\nnums     =    3   1   4   2\nprefix   =  0   3   4   8  10\nsum of nums[1..2] = prefix[3] - prefix[1] = 8 - 3 = 5\n```\n\n## Template\nCounting subarrays that add up to `k`, including with negative numbers:\n```python\ndef subarrays_with_sum(nums, k):\n    seen = {0: 1}           # running total -> how often it occurred\n    total = count = 0\n    for x in nums:\n        total += x\n        count += seen.get(total - k, 0)   # earlier starts that work\n        seen[total] = seen.get(total, 0) + 1\n    return count\n\nassert subarrays_with_sum([1, 1, 1], 2) == 2\nassert subarrays_with_sum([1, -1, 1], 1) == 3\n```\n\nThe same idea works with products, or from both directions at once:\n```python\ndef product_except_self(nums):\n    res, left = [1] * len(nums), 1\n    for i, x in enumerate(nums):\n        res[i] = left\n        left *= x\n    right = 1\n    for i in range(len(nums) - 1, -1, -1):\n        res[i] *= right\n        right *= nums[i]\n    return res\n\nassert product_except_self([1, 2, 3, 4]) == [24, 12, 8, 6]\n```\n\n## Cost\nO(n) to build, then O(1) per range query.\n\n## Spot it when\n- Many range-sum questions on data that does not change.\n- \"Count subarrays whose sum equals...\"\n\n## Watch out for\n- Start with a `0` (or `{0: 1}`) so ranges beginning at index 0 are counted.\n\n## Connections\n- [[arrays-hashing]]: the map of earlier totals.\n- [[sliding-window]]: simpler, but needs all-positive numbers for sum targets.\n- [[dp-basics]]: both reuse earlier results to build later ones.\n",
+        "backlinks": [
+          "article:arrays-hashing",
+          "article:sliding-window"
+        ]
+      }
+    },
+    {
+      "id": "article:recursion",
+      "type": "article",
+      "name": "Recursion",
+      "filePath": "recursion.md",
+      "summary": "A recursive function solves a problem by solving smaller copies of it. Trees, backtracking, DFS and dynamic programming are all built on this.",
+      "tags": [
+        "foundations"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "big-o",
+          "tree-traversal",
+          "dp-basics"
+        ],
+        "category": "Foundations",
+        "content": "---\nbuilds_on: big-o\nquestions: bigo-fib-naive, bigo-fib-memo, bigo-merge-sort, bigo-binary-recurrence, bigo-tree-recurrence, bigo-linear-recurrence, bigo-dfs-space, fc-recursion, fill-fast-power\n---\n# Recursion\n\nA recursive function solves a problem by solving smaller copies of it. Trees, backtracking, DFS and dynamic programming are all built on this.\n\n## The idea\nWrite two things and trust the rest:\n\n1. **Base case**: the input small enough to answer directly.\n2. **Recursive step**: how the answer for `n` follows from the answer for something smaller.\n\nThe trick is the *leap of faith*: assume the recursive call already works, and only ask how to use its result.\n\n## Walkthrough\nComputing 3 to the power 5 by halving the exponent:\n```text\npower(3, 5) = 3 * power(3, 2)^2\npower(3, 2) =     power(3, 1)^2\npower(3, 1) = 3 * power(3, 0)^2\npower(3, 0) = 1                 <- base case\nunwind: 1 -> 3 -> 9 -> 243\n```\n\n## Template\n```python\ndef power(x, n):\n    if n == 0:                    # base case\n        return 1\n    half = power(x, n // 2)       # trust the smaller call\n    return half * half if n % 2 == 0 else half * half * x\n\nassert power(3, 5) == 243\nassert power(2, 10) == 1024\n```\n\n## Cost\nDraw the call tree. Time is (number of calls) x (work per call). Space is the deepest chain of calls, because each waits on the stack.\n\n- `T(n) = T(n/2) + O(1)` gives O(log n), like `power` above.\n- `T(n) = 2T(n/2) + O(n)` gives O(n log n), like merge sort.\n- `T(n) = T(n-1) + T(n-2)` is exponential.\n\n## Watch out for\n- A missing or unreachable base case means a stack overflow.\n- Calling `power(x, n // 2)` twice instead of storing `half` turns O(log n) into O(n).\n- If the same subproblem is solved again and again, cache it. That is dynamic programming.\n\n## Connections\n- [[big-o]]: the yardstick used to size the call tree.\n- [[tree-traversal]]: recursion on a structure that is itself recursive.\n- [[dp-basics]]: recursion plus a memory.\n",
+        "backlinks": [
+          "article:backtracking",
+          "article:big-o",
+          "article:dp-basics",
+          "article:sorting",
+          "article:stacks",
+          "article:tree-traversal"
+        ]
+      }
+    },
+    {
+      "id": "article:shortest-paths",
+      "type": "article",
+      "name": "Shortest Paths (Dijkstra)",
+      "filePath": "shortest-paths.md",
+      "summary": "Finding the cheapest route when edges have different costs.",
+      "tags": [
+        "graphs"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "graph-bfs",
+          "heaps",
+          "greedy"
+        ],
+        "category": "Graphs",
+        "content": "---\nbuilds_on: graph-bfs, heaps\nquestions: mcq-dijkstra-negative, mcq-prim-structure, bigo-dijkstra, bigo-floyd-warshall, fc-dijkstra, fill-dijkstra\n---\n# Shortest Paths (Dijkstra)\n\nFinding the cheapest route when edges have different costs.\n\n## The idea\nPlain BFS counts steps. When steps have weights, always expand the **closest unfinished node** next, using a min-heap. Because weights are not negative, nothing discovered later can offer a cheaper way to reach it, so its distance is final.\n\n## Walkthrough\n```text\nA->B 4,  A->C 1,  C->B 2,  B->D 5\npop A (0): B=4, C=1\npop C (1): B improves to 3\npop B (3): D=8\npop B (4): stale entry, skip\npop D (8): done\n```\n\n## Template\n```python\nimport heapq\n\ndef dijkstra(graph, src):\n    dist = {src: 0}\n    heap = [(0, src)]\n    while heap:\n        d, u = heapq.heappop(heap)\n        if d > dist[u]:\n            continue                        # stale entry\n        for v, w in graph[u]:\n            if d + w < dist.get(v, float(\"inf\")):\n                dist[v] = d + w\n                heapq.heappush(heap, (d + w, v))\n    return dist\n\ng = {\"A\": [(\"B\", 4), (\"C\", 1)], \"B\": [(\"D\", 5)], \"C\": [(\"B\", 2)], \"D\": []}\nassert dijkstra(g, \"A\") == {\"A\": 0, \"B\": 3, \"C\": 1, \"D\": 8}\n```\n\n## Cost\nO((V + E) log V) with a binary heap.\n\n## Picking an algorithm\n- All steps cost the same: BFS.\n- Non-negative weights: Dijkstra.\n- Negative weights: Bellman-Ford, O(V\u00b7E).\n- Every pair of nodes, small graph: Floyd-Warshall, O(V\u00b3).\n\n## Watch out for\n- Negative edges silently give wrong answers with Dijkstra.\n- Put the distance first in the heap tuple.\n\n## Connections\n- [[graph-bfs]]: Dijkstra with all weights equal to 1.\n- [[heaps]]: supplies the closest node.\n- [[greedy]]: each pop commits to a choice.\n",
+        "backlinks": [
+          "article:graph-bfs",
+          "article:greedy",
+          "article:heaps"
+        ]
+      }
+    },
+    {
+      "id": "article:sliding-window",
+      "type": "article",
+      "name": "Sliding Window",
+      "filePath": "sliding-window.md",
+      "summary": "A sliding window looks at a contiguous stretch of an array or string and updates it as it moves, instead of recomputing each stretch from scratch.",
+      "tags": [
+        "foundations"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "two-pointers",
+          "arrays-hashing",
+          "prefix-sums"
+        ],
+        "category": "Foundations",
+        "content": "---\nbuilds_on: two-pointers, arrays-hashing\nquestions: mcq-sliding-window-use, fc-fixed-window, fc-longest-substring, fc-max-ones-k, fill-longest-substring, fill-fixed-window\n---\n# Sliding Window\n\nA sliding window looks at a contiguous stretch of an array or string and updates it as it moves, instead of recomputing each stretch from scratch.\n\n## The idea\nNeighboring windows overlap almost completely. When the window moves, only one item enters and one leaves, so update your running information by just those two.\n\n- **Fixed size**: add the new item, remove the old one.\n- **Variable size**: grow on the right; while the window breaks the rule, shrink from the left.\n\n## Walkthrough\nLongest substring without repeats in `\"abcab\"`:\n```text\nright=0 a   window \"a\"    best 1\nright=1 b   window \"ab\"   best 2\nright=2 c   window \"abc\"  best 3\nright=3 a   a repeats, left jumps past the first a -> \"bca\"\nright=4 b   b repeats, left jumps again           -> \"cab\"\n```\n\n## Template\n```python\ndef longest_unique(s):\n    last = {}                               # char -> last index\n    left = best = 0\n    for right, ch in enumerate(s):\n        if ch in last and last[ch] >= left: # repeat inside window\n            left = last[ch] + 1\n        last[ch] = right\n        best = max(best, right - left + 1)\n    return best\n\nassert longest_unique(\"abcab\") == 3\nassert longest_unique(\"abba\") == 2\n```\n\n## Cost\n`left` and `right` each move at most `n` times, so O(n), even when there is an inner `while` loop.\n\n## Spot it when\n- The question says **contiguous** subarray or substring.\n- It asks for the longest, shortest or best one that satisfies a condition.\n\n## Watch out for\n- The window size is `right - left + 1`.\n- Shrinking only works if adding items can only push you further from valid. With negative numbers and a target sum, use prefix sums instead.\n\n## Connections\n- [[two-pointers]]: the window edges are the two pointers.\n- [[arrays-hashing]]: a map or set tracks what is inside the window.\n- [[prefix-sums]]: the tool for when the window rule is not monotonic.\n",
+        "backlinks": [
+          "article:prefix-sums",
+          "article:two-pointers"
+        ]
+      }
+    },
+    {
+      "id": "article:sorting",
+      "type": "article",
+      "name": "Sorting",
+      "filePath": "sorting.md",
+      "summary": "Sorting costs O(n log n) and often makes the rest of a problem easy. Knowing how merge sort and quicksort work also teaches divide and conquer.",
+      "tags": [
+        "core structures"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "binary-search",
+          "intervals"
+        ],
+        "category": "Core Structures",
+        "content": "---\nbuilds_on: recursion, big-o\nquestions: mcq-stable-sort, mcq-quicksort-worst, bigo-sort-then-scan, bigo-sort-in-loop, bigo-quickselect, fc-merge-sort, fill-merge-sort\n---\n# Sorting\n\nSorting costs O(n log n) and often makes the rest of a problem easy. Knowing how merge sort and quicksort work also teaches divide and conquer.\n\n## The idea\n- **Merge sort**: split in half, sort each half, then merge two sorted lists. All the work is in the merge.\n- **Quicksort**: pick a pivot, put smaller items left and larger right, then sort each side. All the work is in the partition.\n\n## Walkthrough\n```text\nsplit:   [5,2,4,1] -> [5,2] [4,1] -> [5][2] [4][1]\nmerge:   [2,5] [1,4] -> [1,2,4,5]\n```\n\n## Template\n```python\ndef merge_sort(a):\n    if len(a) <= 1:\n        return a\n    mid = len(a) // 2\n    left, right = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:          # <= keeps it stable\n            out.append(left[i]); i += 1\n        else:\n            out.append(right[j]); j += 1\n    return out + left[i:] + right[j:]\n\nassert merge_sort([5, 2, 4, 1]) == [1, 2, 4, 5]\nassert merge_sort([]) == []\n```\n\nIn interviews you normally call the built-in `sorted`, with a `key` if needed:\n```python\npeople = [(\"bo\", 30), (\"al\", 25), (\"cy\", 30)]\nassert sorted(people, key=lambda p: (p[1], p[0])) == [(\"al\", 25), (\"bo\", 30), (\"cy\", 30)]\n```\n\n## Cost\nMerge sort: O(n log n) always, O(n) extra space. Quicksort: O(n log n) on average, O(n\u00b2) with bad pivots. No comparison sort can beat O(n log n) in the worst case.\n\n## Spot it when\n- Duplicates, pairs, intervals or \"k closest\": ask whether sorting first helps.\n\n## Watch out for\n- Sorting loses original positions. Keep `(value, index)` pairs if you need them.\n- A **stable** sort keeps equal items in their original order.\n\n## Connections\n- [[recursion]]: divide and conquer.\n- [[binary-search]]: needs sorted data.\n- [[intervals]]: nearly every solution sorts first.\n",
+        "backlinks": [
+          "article:binary-search",
+          "article:intervals"
+        ]
+      }
+    },
+    {
+      "id": "article:stacks",
+      "type": "article",
+      "name": "Stacks and Monotonic Stacks",
+      "filePath": "stacks.md",
+      "summary": "A stack returns the most recent item first. Use it when the latest unfinished thing must be dealt with before older ones.",
+      "tags": [
+        "core structures"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "graph-dfs"
+        ],
+        "category": "Core Structures",
+        "content": "---\nbuilds_on: arrays-hashing\nquestions: mcq-monotonic-stack, fc-valid-parens, fc-daily-temps, fill-valid-parens, fill-daily-temps\n---\n# Stacks and Monotonic Stacks\n\nA stack returns the most recent item first. Use it when the latest unfinished thing must be dealt with before older ones.\n\n## The idea\nThink of a pile of plates: you add and remove only at the top. That matches nesting, such as brackets, function calls and undo history.\n\nA **monotonic stack** keeps its items in sorted order. It holds elements still waiting for something, such as \"the next bigger number\". When a new element arrives that satisfies some of them, pop them off.\n\n## Walkthrough\nDays until a warmer temperature for `[30, 28, 35]`:\n```text\nday 0 (30): stack []      push 0       stack [0]\nday 1 (28): not warmer    push 1       stack [0, 1]\nday 2 (35): warmer than 28 -> pop 1, answer[1] = 1\n            warmer than 30 -> pop 0, answer[0] = 2\n            push 2\n```\n\n## Template\n```python\ndef next_warmer(temps):\n    res = [0] * len(temps)\n    stack = []                        # indices still waiting\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            j = stack.pop()\n            res[j] = i - j\n        stack.append(i)\n    return res\n\ndef balanced(s):\n    pairs, stack = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}, []\n    for ch in s:\n        if ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n        else:\n            stack.append(ch)\n    return not stack\n\nassert next_warmer([30, 28, 35]) == [2, 1, 0]\nassert balanced(\"([]{})\") and not balanced(\"(]\")\n```\n\n## Cost\nPush and pop are O(1). In a monotonic stack every element is pushed once and popped at most once, so the whole pass is O(n).\n\n## Spot it when\n- Matching or nesting.\n- \"Next greater\" or \"previous smaller\" element.\n\n## Watch out for\n- Check the stack is not empty before reading the top.\n- Store indices rather than values when you need distances.\n\n## Connections\n- [[recursion]]: the call stack is a stack.\n- [[graph-dfs]]: an explicit stack replaces recursion.\n",
+        "backlinks": []
+      }
+    },
+    {
+      "id": "article:topological-sort",
+      "type": "article",
+      "name": "Topological Sort",
+      "filePath": "topological-sort.md",
+      "summary": "Ordering tasks so that every task comes after the things it depends on.",
+      "tags": [
+        "graphs"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "graph-bfs",
+          "graph-dfs",
+          "dp-basics"
+        ],
+        "category": "Graphs",
+        "content": "---\nbuilds_on: graph-bfs, graph-dfs\nquestions: mcq-toposort-dag, fc-course-schedule, fill-course-schedule\n---\n# Topological Sort\n\nOrdering tasks so that every task comes after the things it depends on.\n\n## The idea\nDraw an arrow from each prerequisite to what it unlocks. Any task with no arrows pointing into it is ready now. Do it, erase its arrows, and see what became ready. This is **Kahn's algorithm**.\n\nThe count of arrows pointing into a node is its **in-degree**. If tasks remain but none has in-degree 0, they are waiting on each other: there is a cycle and no valid order exists.\n\n## Walkthrough\n```text\nA -> B -> D\nA -> C -> D\nin-degree: A=0 B=1 C=1 D=2\ntake A  -> B=0 C=0\ntake B  -> D=1\ntake C  -> D=0\ntake D      order: A B C D\n```\n\n## Template\n```python\nfrom collections import deque\n\ndef topo_order(n, edges):              # edge (a, b): a before b\n    adj = [[] for _ in range(n)]\n    indeg = [0] * n\n    for a, b in edges:\n        adj[a].append(b)\n        indeg[b] += 1\n    q = deque(i for i in range(n) if indeg[i] == 0)\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n    return order if len(order) == n else None   # None: cycle\n\nassert topo_order(4, [(0, 1), (0, 2), (1, 3), (2, 3)]) == [0, 1, 2, 3]\nassert topo_order(2, [(0, 1), (1, 0)]) is None\n```\n\n## Cost\nO(V + E) time and space.\n\n## Spot it when\n- Prerequisites, build order, dependency resolution, \"can all of these be finished?\"\n\n## Watch out for\n- Get the arrow direction right: prerequisite points to dependent.\n- Several valid orders may exist.\n\n## Connections\n- [[graph-bfs]]: Kahn's algorithm is a BFS over ready tasks.\n- [[graph-dfs]]: the alternative uses post-order and cycle states.\n- [[dp-basics]]: DP evaluates subproblems in a topological order.\n",
+        "backlinks": [
+          "article:graph-dfs"
+        ]
+      }
+    },
+    {
+      "id": "article:tree-traversal",
+      "type": "article",
+      "name": "Binary Tree Traversal",
+      "filePath": "tree-traversal.md",
+      "summary": "Visiting every node of a tree, either by going deep first (DFS) or level by level (BFS). Most tree problems are one of these plus a little bookkeeping.",
+      "tags": [
+        "trees and search"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "recursion",
+          "binary-search-trees",
+          "graph-bfs"
+        ],
+        "category": "Trees and Search",
+        "content": "---\nbuilds_on: recursion, linked-lists\nquestions: mcq-level-order, fc-max-depth, fc-level-order, fc-lca, fill-level-order, fill-max-depth\n---\n# Binary Tree Traversal\n\nVisiting every node of a tree, either by going deep first (DFS) or level by level (BFS). Most tree problems are one of these plus a little bookkeeping.\n\n## The idea\nA binary tree is recursive: each child is the root of a smaller tree. So ask, \"if I knew the answer for the left and right subtrees, how would I get the answer here?\"\n\nDFS has three orders, named for when you visit the node itself: **pre-order** (before the children), **in-order** (between them), **post-order** (after them).\n\n## Walkthrough\n```text\n        1\n       / \\\n      2   3\n     / \\\n    4   5\npre-order    1 2 4 5 3\nin-order     4 2 5 1 3\npost-order   4 5 2 3 1\nlevel order  [1] [2 3] [4 5]\n```\n\n## Template\n```python\nfrom collections import deque\n\nclass T:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef depth(node):                      # DFS\n    if not node:\n        return 0\n    return 1 + max(depth(node.left), depth(node.right))\n\ndef levels(root):                     # BFS\n    out, q = [], deque([root] if root else [])\n    while q:\n        row = []\n        for _ in range(len(q)):       # exactly one level\n            node = q.popleft()\n            row.append(node.val)\n            q.extend(c for c in (node.left, node.right) if c)\n        out.append(row)\n    return out\n\ntree = T(1, T(2, T(4), T(5)), T(3))\nassert depth(tree) == 3\nassert levels(tree) == [[1], [2, 3], [4, 5]]\n```\n\n## Cost\nO(n) time. DFS uses O(h) stack space, where `h` is the height. BFS uses O(w), where `w` is the widest level.\n\n## Spot it when\n- Depth, path, or \"is this tree the same/symmetric/balanced\": DFS.\n- \"Per level\", \"right side view\", \"closest to the root\": BFS.\n\n## Watch out for\n- Always handle the empty node first.\n- A skewed tree has height `n`, not log n.\n\n## Connections\n- [[recursion]]: the pattern behind DFS.\n- [[binary-search-trees]]: trees with an ordering rule.\n- [[graph-bfs]]: the same traversal once cycles are possible.\n",
+        "backlinks": [
+          "article:binary-search-trees",
+          "article:graph-bfs",
+          "article:heaps",
+          "article:linked-lists",
+          "article:recursion",
+          "article:tries"
+        ]
+      }
+    },
+    {
+      "id": "article:tries",
+      "type": "article",
+      "name": "Tries (Prefix Trees)",
+      "filePath": "tries.md",
+      "summary": "A tree where each edge is a character, so words with the same beginning share a path.",
+      "tags": [
+        "trees and search"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "tree-traversal",
+          "backtracking"
+        ],
+        "category": "Trees and Search",
+        "content": "---\nbuilds_on: tree-traversal, arrays-hashing\nquestions: mcq-trie-use, bigo-trie-insert, fc-trie, fill-trie\n---\n# Tries (Prefix Trees)\n\nA tree where each edge is a character, so words with the same beginning share a path.\n\n## The idea\nTo look up a word, walk down one letter at a time. The cost depends on the word's length, not on how many words are stored. A hash set can say whether a whole word exists, but only a trie can cheaply answer \"does anything start with this?\"\n\n## Walkthrough\nStoring `to`, `tea`, `ten`:\n```text\nroot\n \u2514\u2500 t\n    \u251c\u2500 o *          (* marks the end of a word)\n    \u2514\u2500 e\n       \u251c\u2500 a *\n       \u2514\u2500 n *\nprefix \"te\" exists; word \"te\" does not (no * there)\n```\n\n## Template\n```python\nclass Trie:\n    def __init__(self):\n        self.root = {}\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            node = node.setdefault(ch, {})\n        node[\"#\"] = True                  # end-of-word marker\n\n    def _walk(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                return None\n            node = node[ch]\n        return node\n\n    def search(self, word):\n        node = self._walk(word)\n        return node is not None and \"#\" in node\n\n    def starts_with(self, prefix):\n        return self._walk(prefix) is not None\n\nt = Trie()\nfor w in [\"to\", \"tea\", \"ten\"]:\n    t.insert(w)\nassert t.search(\"tea\") and not t.search(\"te\")\nassert t.starts_with(\"te\") and not t.starts_with(\"x\")\n```\n\n## Cost\nInsert and search are O(L) for a word of length `L`. Memory can be large: up to one node per character stored.\n\n## Spot it when\n- Autocomplete, spell checking, or searching a grid for many words at once.\n\n## Watch out for\n- Forgetting the end marker makes prefixes look like words.\n\n## Connections\n- [[tree-traversal]]: a trie is a tree with many children per node.\n- [[backtracking]]: a trie prunes dead ends in word searches.\n",
+        "backlinks": []
+      }
+    },
+    {
+      "id": "article:two-pointers",
+      "type": "article",
+      "name": "Two Pointers",
+      "filePath": "two-pointers.md",
+      "summary": "Two indices that move through data in a coordinated way can rule out many candidates at once, often using no extra memory.",
+      "tags": [
+        "foundations"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "arrays-hashing",
+          "sliding-window",
+          "linked-lists"
+        ],
+        "category": "Foundations",
+        "content": "---\nbuilds_on: arrays-hashing\nquestions: mcq-two-pointer-sorted, fc-move-zeroes, fc-is-subsequence, fc-container-water, fc-three-sum, fill-container-water\n---\n# Two Pointers\n\nTwo indices that move through data in a coordinated way can rule out many candidates at once, often using no extra memory.\n\n## The idea\nThere are two common shapes:\n\n- **Opposite ends**: start at both ends of sorted data and walk inward.\n- **Same direction**: a *read* pointer scans everything while a *write* pointer marks where the next kept item goes.\n\nThe opposite-ends version works because sorting tells you which pointer to move. If the sum is too small, only moving the left pointer can make it bigger.\n\n## Walkthrough\nFind two numbers summing to 10 in `[1, 3, 4, 6, 9]`:\n```text\nl=1 r=9  sum=10  found\nNow target 7:\nl=1 r=9  sum=10  too big   -> move r left\nl=1 r=6  sum=7   found\n```\n\n## Template\n```python\ndef pair_in_sorted(nums, target):\n    l, r = 0, len(nums) - 1\n    while l < r:\n        s = nums[l] + nums[r]\n        if s == target:\n            return (l, r)\n        if s < target:\n            l += 1          # need something bigger\n        else:\n            r -= 1          # need something smaller\n    return None\n\ndef move_zeroes(nums):\n    write = 0\n    for read in range(len(nums)):\n        if nums[read] != 0:\n            nums[write], nums[read] = nums[read], nums[write]\n            write += 1\n    return nums\n\nassert pair_in_sorted([1, 3, 4, 6, 9], 7) == (0, 3)\nassert move_zeroes([0, 1, 0, 3, 12]) == [1, 3, 12, 0, 0]\n```\n\n## Cost\nEach pointer only moves forward, so O(n) time and O(1) extra space. If you must sort first, the total is O(n log n).\n\n## Spot it when\n- The input is sorted, or you are asked to work **in place**.\n- You need pairs or triples that meet a condition.\n\n## Watch out for\n- Use `l < r`, not `l <= r`, when the two must be different elements.\n- In 3Sum, skip repeated values or you will return duplicate triples.\n\n## Connections\n- [[arrays-hashing]]: the other way to find pairs, when data is unsorted.\n- [[sliding-window]]: two same-direction pointers that bound a window.\n- [[linked-lists]]: fast and slow pointers.\n",
+        "backlinks": [
+          "article:arrays-hashing",
+          "article:linked-lists",
+          "article:sliding-window"
+        ]
+      }
+    },
+    {
+      "id": "article:union-find",
+      "type": "article",
+      "name": "Union-Find",
+      "filePath": "union-find.md",
+      "summary": "A structure that answers \"are these two connected?\" while connections keep being added.",
+      "tags": [
+        "graphs"
+      ],
+      "complexity": "simple",
+      "knowledgeMeta": {
+        "wikilinks": [
+          "graph-dfs",
+          "greedy"
+        ],
+        "category": "Graphs",
+        "content": "---\nbuilds_on: graph-dfs\nquestions: mcq-union-find-cost, mcq-kruskal, fc-union-find, fill-union-find\n---\n# Union-Find\n\nA structure that answers \"are these two connected?\" while connections keep being added.\n\n## The idea\nPut each group in a little tree whose root is the group's representative. Two items are connected if they reach the same root. Joining two groups just points one root at the other.\n\nTwo optimizations keep the trees flat: **path compression** (point nodes straight at the root when you pass through) and **union by size** (hang the smaller tree under the larger).\n\n## Walkthrough\n```text\nitems 0 1 2 3, each its own root\nunion(0,1)   groups {0,1} {2} {3}\nunion(2,3)   groups {0,1} {2,3}\nunion(1,3)   groups {0,1,2,3}\nunion(0,2)   already connected -> this edge would form a cycle\n```\n\n## Template\n```python\nclass UnionFind:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]   # compress\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        a, b = self.find(a), self.find(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n\nuf = UnionFind(4)\nassert uf.union(0, 1) and uf.union(2, 3) and uf.union(1, 3)\nassert not uf.union(0, 2)\n```\n\n**Kruskal's minimum spanning tree** sorts edges by weight and keeps each one whose `union` succeeds.\n\n## Cost\nNearly O(1) per operation. Kruskal is O(E log E) because of sorting.\n\n## Spot it when\n- Connectivity that grows over time, redundant connections, merging accounts.\n\n## Watch out for\n- Compare `find(a)` with `find(b)`, never `parent[a]` with `parent[b]`.\n- It cannot easily remove connections.\n\n## Connections\n- [[graph-dfs]]: answers connectivity for a fixed graph.\n- [[greedy]]: Kruskal is a greedy algorithm.\n",
+        "backlinks": [
+          "article:graph-dfs"
+        ]
+      }
+    },
+    {
+      "id": "topic:foundations",
+      "type": "topic",
+      "name": "Foundations",
+      "summary": "Category from index: Foundations (5 articles)",
+      "tags": [
+        "category"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "topic:core-structures",
+      "type": "topic",
+      "name": "Core Structures",
+      "summary": "Category from index: Core Structures (5 articles)",
+      "tags": [
+        "category"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "topic:trees-and-search",
+      "type": "topic",
+      "name": "Trees and Search",
+      "summary": "Category from index: Trees and Search (5 articles)",
+      "tags": [
+        "category"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "topic:graphs",
+      "type": "topic",
+      "name": "Graphs",
+      "summary": "Category from index: Graphs (5 articles)",
+      "tags": [
+        "category"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "topic:dynamic-programming-and-beyond",
+      "type": "topic",
+      "name": "Dynamic Programming and Beyond",
+      "summary": "Category from index: Dynamic Programming and Beyond (6 articles)",
+      "tags": [
+        "category"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:merge-sort",
+      "type": "entity",
+      "name": "Merge sort",
+      "summary": "A divide-and-conquer sort that splits the input in half, sorts each half and merges the results.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:quicksort",
+      "type": "entity",
+      "name": "Quicksort",
+      "summary": "A divide-and-conquer sort that partitions items around a pivot and then sorts each side.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:avl-tree",
+      "type": "entity",
+      "name": "AVL tree",
+      "summary": "A self-balancing binary search tree that keeps its height near log n.",
+      "tags": [
+        "entity",
+        "data-structure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:red-black-tree",
+      "type": "entity",
+      "name": "Red-black tree",
+      "summary": "A self-balancing binary search tree that keeps its height near log n.",
+      "tags": [
+        "entity",
+        "data-structure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:dijkstras-algorithm",
+      "type": "entity",
+      "name": "Dijkstra's algorithm",
+      "summary": "A shortest-path algorithm that uses a heap to choose what to process next.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:heapq",
+      "type": "entity",
+      "name": "heapq",
+      "summary": "Python's standard library module for min-heaps.",
+      "tags": [
+        "entity",
+        "tool"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:two-sum",
+      "type": "entity",
+      "name": "Two Sum",
+      "summary": "An interview problem that asks for two numbers adding up to a target, solved in one pass with a hash map.",
+      "tags": [
+        "entity",
+        "problem"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:big-o:growth-not-time",
+      "type": "claim",
+      "name": "Big-O measures growth",
+      "summary": "Big-O describes how the number of basic steps grows as the input grows, ignoring constant factors and smaller terms.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:big-o:nested-not-always-quadratic",
+      "type": "claim",
+      "name": "Nested is not always O(n^2)",
+      "summary": "A nested loop is not automatically O(n^2), because inner work that shrinks geometrically can add up to only O(n).",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:recursion:base-case-and-smaller-call",
+      "type": "claim",
+      "name": "Base case plus trusted smaller call",
+      "summary": "To write a recursive function, answer the smallest input directly and then assume the call on a smaller input works, so you only decide how to use its result.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:recursion:space-is-depth",
+      "type": "claim",
+      "name": "Stack space follows depth",
+      "summary": "A recursion's running time adds up the work of every call, while its stack space depends on the deepest chain of calls.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:arrays-hashing:remember-what-you-saw",
+      "type": "claim",
+      "name": "Remember what you have seen",
+      "summary": "Storing items you have already seen in a hash map replaces a repeated search with an average O(1) lookup, often turning O(n^2) time into O(n) at the cost of O(n) memory.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:two-pointers:sorted-order-picks-pointer",
+      "type": "claim",
+      "name": "Sorted order picks the pointer",
+      "summary": "When looking for a pair sum in sorted data, a sum that is too small means move the left pointer right and a sum that is too large means move the right pointer left.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:sliding-window:update-enter-and-leave",
+      "type": "claim",
+      "name": "Update only what changes",
+      "summary": "A sliding window updates its running information only for items that enter or leave, and since each edge moves at most n times the pass is O(n).",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:sliding-window:shrink-needs-monotonic-rule",
+      "type": "claim",
+      "name": "Shrinking needs a one-way rule",
+      "summary": "A variable-size window works only when adding items can never bring an invalid window back to valid, which is why sum targets with negative numbers need prefix sums instead.",
+      "tags": [
+        "claim",
+        "foundations"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:prefix-sums:range-is-a-subtraction",
+      "type": "claim",
+      "name": "A range sum is one subtraction",
+      "summary": "After one O(n) pass to build running totals, the sum of any range of unchanging data is the difference of two of them.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:binary-search:no-then-yes",
+      "type": "claim",
+      "name": "Search any no-then-yes space",
+      "summary": "Binary search works whenever one test splits the search space into all \"no\" followed by all \"yes\", including a range of possible answers and not only a sorted array.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:binary-search:keep-one-template",
+      "type": "claim",
+      "name": "Keep one loop template",
+      "summary": "Stick to one binary search template, because mixing the condition lo <= hi with the update hi = mid can loop forever.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:stacks:monotonic-is-linear",
+      "type": "claim",
+      "name": "Monotonic stack is O(n)",
+      "summary": "A monotonic stack pass is O(n) despite its inner loop, because each element is pushed once and popped at most once.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:linked-lists:save-next-first",
+      "type": "claim",
+      "name": "Save next before rewiring",
+      "summary": "Before overwriting a node's next pointer, save what it pointed to, or the rest of the list is lost.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:sorting:merge-vs-quick",
+      "type": "claim",
+      "name": "Merge sort versus quicksort",
+      "summary": "Merge sort is always O(n log n) but needs O(n) extra space, while quicksort averages O(n log n) and can degrade to O(n^2) with bad pivots.",
+      "tags": [
+        "claim",
+        "core-structures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:tree-traversal:dfs-or-bfs",
+      "type": "claim",
+      "name": "Choose DFS or BFS by the question",
+      "summary": "Use depth-first search for questions about depth, paths or whole subtrees, and breadth-first search for questions about levels or closeness to the root.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:binary-search-trees:whole-subtree-rule",
+      "type": "claim",
+      "name": "The rule covers whole subtrees",
+      "summary": "The ordering rule applies to every node in a subtree and not just the direct children, so validating a tree means passing bounds down from all ancestors.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:binary-search-trees:height-decides-cost",
+      "type": "claim",
+      "name": "Height decides the cost",
+      "summary": "Search, insert and delete cost O(h) for tree height h, which is about log n only if the tree stays balanced.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:heaps:min-heap-for-k-largest",
+      "type": "claim",
+      "name": "Min-heap for the k largest",
+      "summary": "To keep the k largest items, use a min-heap of size k so the one to evict is on top, giving O(n log k) time.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:kahns-algorithm",
+      "type": "entity",
+      "name": "Kahn's algorithm",
+      "summary": "Topological sort that repeatedly takes a task with no unmet prerequisites.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:kruskals-algorithm",
+      "type": "entity",
+      "name": "Kruskal's algorithm",
+      "summary": "Builds a minimum spanning tree by keeping each edge, cheapest first, that joins two separate groups.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:bellman-ford",
+      "type": "entity",
+      "name": "Bellman-Ford",
+      "summary": "Shortest-path algorithm that handles negative edge weights in O(V*E) time.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:floyd-warshall",
+      "type": "entity",
+      "name": "Floyd-Warshall",
+      "summary": "Shortest paths between every pair of nodes in O(V^3) time, suited to small graphs.",
+      "tags": [
+        "entity",
+        "algorithm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "entity:longest-increasing-subsequence",
+      "type": "entity",
+      "name": "Longest Increasing Subsequence",
+      "summary": "Classic problem of finding the longest strictly increasing chain of values that keeps their original order.",
+      "tags": [
+        "entity",
+        "problem"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:tries:cost-follows-word-length",
+      "type": "claim",
+      "name": "Lookup cost follows word length",
+      "summary": "A trie finds a word or a prefix in time proportional to its length, no matter how many words are stored.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:tries:end-marker",
+      "type": "claim",
+      "name": "End markers separate words from prefixes",
+      "summary": "A trie needs an end-of-word marker, because without one a mere prefix cannot be told apart from a stored word.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:backtracking:choose-explore-unchoose",
+      "type": "claim",
+      "name": "Choose, explore, un-choose",
+      "summary": "Backtracking tries every possibility by making a choice, exploring what follows, and then undoing it so the next branch starts from a clean state.",
+      "tags": [
+        "claim",
+        "trees-and-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:graph-bfs:first-arrival-is-shortest",
+      "type": "claim",
+      "name": "First arrival is the shortest path",
+      "summary": "When every edge costs the same, the first time breadth-first search reaches a node is by the fewest steps.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:graph-bfs:mark-on-enqueue",
+      "type": "claim",
+      "name": "Mark visited when enqueuing",
+      "summary": "Mark a node visited when you add it to the queue, not when you remove it, so it is never queued twice.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:graph-dfs:starts-count-components",
+      "type": "claim",
+      "name": "Each new start is a new piece",
+      "summary": "In an undirected graph or grid, the number of times you must start a new depth-first search equals the number of connected pieces.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:graph-dfs:three-states-for-cycles",
+      "type": "claim",
+      "name": "Directed cycles need three states",
+      "summary": "A directed graph has a cycle when depth-first search meets a node that is still on the current path, so finished nodes must be tracked separately from active ones.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:topological-sort:leftover-means-cycle",
+      "type": "claim",
+      "name": "Leftover tasks mean a cycle",
+      "summary": "Keep taking nodes with no incoming edges, and if nodes remain when none qualifies, the graph has a cycle and no valid order exists.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:union-find:near-constant-operations",
+      "type": "claim",
+      "name": "Flat trees make it nearly constant",
+      "summary": "With path compression and union by size, Union-Find merges groups and checks connectivity in nearly constant amortized time.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:shortest-paths:closest-node-is-final",
+      "type": "claim",
+      "name": "The closest unfinished node is final",
+      "summary": "When no edge weight is negative, the closest unfinished node already has its final distance, which is why Dijkstra's algorithm works.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:shortest-paths:match-algorithm-to-weights",
+      "type": "claim",
+      "name": "Match the algorithm to the weights",
+      "summary": "For shortest paths from one node, use BFS when all steps cost the same, Dijkstra when weights are non-negative, and Bellman-Ford when some are negative.",
+      "tags": [
+        "claim",
+        "graphs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:dp-basics:solve-once-reuse",
+      "type": "claim",
+      "name": "Solve each subproblem once",
+      "summary": "Dynamic programming pays off when subproblems repeat, because each is solved once and the total time is the number of states times the work per state.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:dp-choices:try-every-last-move",
+      "type": "claim",
+      "name": "Try every last move",
+      "summary": "When a state could have been reached by several last moves, try each one and keep the best result.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:dp-2d:two-indices-two-dimensions",
+      "type": "claim",
+      "name": "Two indices make a grid",
+      "summary": "When a subproblem needs two numbers, such as a position in each of two strings, the DP table is two-dimensional.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:greedy:prove-the-choice",
+      "type": "claim",
+      "name": "A greedy choice needs proof",
+      "summary": "A greedy choice is safe only if it can never make the final result worse, which you can show by swapping it into an optimal solution without loss.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:intervals:start-or-end-sort",
+      "type": "claim",
+      "name": "Sort by start or by end",
+      "summary": "Sort intervals by start to merge overlaps, but by end to keep the most non-overlapping ones, because finishing early leaves the most room.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:bit-manipulation:xor-cancels-pairs",
+      "type": "claim",
+      "name": "XOR cancels pairs",
+      "summary": "XOR cancels equal pairs in any order, so combining a list where every value appears twice except one leaves that single value using O(1) extra space.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "claim:bit-manipulation:drop-lowest-bit",
+      "type": "claim",
+      "name": "n & (n - 1) drops the lowest 1",
+      "summary": "For a non-negative integer, n & (n - 1) removes the lowest 1 bit, so repeating it until zero counts the 1 bits.",
+      "tags": [
+        "claim",
+        "dynamic-programming-and-beyond"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "article:arrays-hashing",
+      "target": "article:big-o",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:arrays-hashing",
+      "target": "article:two-pointers",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:arrays-hashing",
+      "target": "article:prefix-sums",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:graph-dfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:big-o",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:big-o",
+      "target": "article:arrays-hashing",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "article:binary-search",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "article:heaps",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search",
+      "target": "article:big-o",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search",
+      "target": "article:binary-search-trees",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:binary-search",
+      "target": "article:sorting",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "article:big-o",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "article:backtracking",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "article:dp-choices",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "article:dp-choices",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "article:greedy",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "article:binary-search",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "article:dp-2d",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "article:graph-dfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "article:shortest-paths",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "article:graph-bfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "article:topological-sort",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "article:union-find",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:greedy",
+      "target": "article:dp-choices",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:greedy",
+      "target": "article:intervals",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:greedy",
+      "target": "article:shortest-paths",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:heaps",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:heaps",
+      "target": "article:shortest-paths",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:heaps",
+      "target": "article:greedy",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:sorting",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:greedy",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:heaps",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:linked-lists",
+      "target": "article:two-pointers",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:linked-lists",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "article:arrays-hashing",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "article:sliding-window",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:recursion",
+      "target": "article:big-o",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:recursion",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:recursion",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:graph-bfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:heaps",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:greedy",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "article:two-pointers",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "article:arrays-hashing",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "article:prefix-sums",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sorting",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sorting",
+      "target": "article:binary-search",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:sorting",
+      "target": "article:intervals",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:stacks",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:stacks",
+      "target": "article:graph-dfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "article:graph-bfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "article:graph-dfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "article:dp-basics",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:recursion",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:binary-search-trees",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:graph-bfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:tries",
+      "target": "article:tree-traversal",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:tries",
+      "target": "article:backtracking",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "article:arrays-hashing",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "article:sliding-window",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "article:linked-lists",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:union-find",
+      "target": "article:graph-dfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:union-find",
+      "target": "article:greedy",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "article:big-o",
+      "target": "topic:foundations",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:recursion",
+      "target": "topic:foundations",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:arrays-hashing",
+      "target": "topic:foundations",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "topic:foundations",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "topic:foundations",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "topic:core-structures",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:binary-search",
+      "target": "topic:core-structures",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:stacks",
+      "target": "topic:core-structures",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:linked-lists",
+      "target": "topic:core-structures",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:sorting",
+      "target": "topic:core-structures",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "topic:trees-and-search",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "topic:trees-and-search",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:heaps",
+      "target": "topic:trees-and-search",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:tries",
+      "target": "topic:trees-and-search",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:backtracking",
+      "target": "topic:trees-and-search",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "topic:graphs",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "topic:graphs",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "topic:graphs",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:union-find",
+      "target": "topic:graphs",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "topic:graphs",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:greedy",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:intervals",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "topic:dynamic-programming-and-beyond",
+      "type": "categorized_under",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "article:big-o",
+      "target": "claim:big-o:growth-not-time",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:big-o",
+      "target": "claim:big-o:nested-not-always-quadratic",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key caution in the lesson"
+    },
+    {
+      "source": "article:recursion",
+      "target": "claim:recursion:base-case-and-smaller-call",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:recursion",
+      "target": "claim:recursion:space-is-depth",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "How the lesson sizes recursive cost"
+    },
+    {
+      "source": "article:arrays-hashing",
+      "target": "claim:arrays-hashing:remember-what-you-saw",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "claim:two-pointers:sorted-order-picks-pointer",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "claim:sliding-window:update-enter-and-leave",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "claim:sliding-window:shrink-needs-monotonic-rule",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "When the pattern applies"
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "claim:prefix-sums:range-is-a-subtraction",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:binary-search",
+      "target": "claim:binary-search:no-then-yes",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:binary-search",
+      "target": "claim:binary-search:keep-one-template",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key caution in the lesson"
+    },
+    {
+      "source": "article:stacks",
+      "target": "claim:stacks:monotonic-is-linear",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key cost insight of the lesson"
+    },
+    {
+      "source": "article:linked-lists",
+      "target": "claim:linked-lists:save-next-first",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:sorting",
+      "target": "claim:sorting:merge-vs-quick",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key comparison in the lesson"
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "claim:tree-traversal:dfs-or-bfs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "claim:binary-search-trees:whole-subtree-rule",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Most common mistake named by the lesson"
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "claim:binary-search-trees:height-decides-cost",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key cost insight of the lesson"
+    },
+    {
+      "source": "article:heaps",
+      "target": "claim:heaps:min-heap-for-k-largest",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:recursion",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Uses Big-O to size the call tree"
+    },
+    {
+      "source": "article:arrays-hashing",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Uses Big-O to show why O(1) lookup changes the total"
+    },
+    {
+      "source": "article:two-pointers",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Offers another way to find pairs when data is sorted"
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "article:two-pointers",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "The window edges are two same-direction pointers"
+    },
+    {
+      "source": "article:sliding-window",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "A map or set tracks the window contents"
+    },
+    {
+      "source": "article:prefix-sums",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Keeps a hash map of earlier running totals"
+    },
+    {
+      "source": "article:binary-search",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Explains logarithmic cost through halving"
+    },
+    {
+      "source": "article:stacks",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of the lesson"
+    },
+    {
+      "source": "article:linked-lists",
+      "target": "article:two-pointers",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Applies two pointers as fast and slow pointers"
+    },
+    {
+      "source": "article:sorting",
+      "target": "article:recursion",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Sorts by divide and conquer"
+    },
+    {
+      "source": "article:sorting",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of the lesson"
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:recursion",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Depth-first search is recursion on a tree"
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:linked-lists",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Trees are nodes with two links instead of one"
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "article:tree-traversal",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "In-order traversal lists a search tree in sorted order"
+    },
+    {
+      "source": "article:binary-search-trees",
+      "target": "article:binary-search",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Turns binary search into a data structure"
+    },
+    {
+      "source": "article:heaps",
+      "target": "article:tree-traversal",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "A heap is a tree stored in an array"
+    },
+    {
+      "source": "article:heaps",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of the lesson"
+    },
+    {
+      "source": "article:recursion",
+      "target": "article:stacks",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "The call stack is a concrete example of a stack"
+    },
+    {
+      "source": "entity:merge-sort",
+      "target": "article:sorting",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "One of the two sorting algorithms taught"
+    },
+    {
+      "source": "entity:merge-sort",
+      "target": "article:recursion",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Example of the recurrence 2T(n/2) + O(n)"
+    },
+    {
+      "source": "entity:quicksort",
+      "target": "article:sorting",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "One of the two sorting algorithms taught"
+    },
+    {
+      "source": "entity:avl-tree",
+      "target": "article:binary-search-trees",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "A balanced binary search tree"
+    },
+    {
+      "source": "entity:red-black-tree",
+      "target": "article:binary-search-trees",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "A balanced binary search tree"
+    },
+    {
+      "source": "entity:dijkstras-algorithm",
+      "target": "article:shortest-paths",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "A shortest-path algorithm"
+    },
+    {
+      "source": "entity:dijkstras-algorithm",
+      "target": "article:heaps",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Dijkstra is driven by a heap"
+    },
+    {
+      "source": "entity:heapq",
+      "target": "article:heaps",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Python's heap implementation"
+    },
+    {
+      "source": "entity:two-sum",
+      "target": "article:arrays-hashing",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Worked example of the lookup-before-storing pattern"
+    },
+    {
+      "source": "article:tries",
+      "target": "claim:tries:cost-follows-word-length",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:tries",
+      "target": "claim:tries:end-marker",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:backtracking",
+      "target": "claim:backtracking:choose-explore-unchoose",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "claim:graph-bfs:first-arrival-is-shortest",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "claim:graph-bfs:mark-on-enqueue",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "claim:graph-dfs:starts-count-components",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "claim:graph-dfs:three-states-for-cycles",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "claim:topological-sort:leftover-means-cycle",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:union-find",
+      "target": "claim:union-find:near-constant-operations",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "claim:shortest-paths:closest-node-is-final",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "claim:shortest-paths:match-algorithm-to-weights",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "claim:dp-basics:solve-once-reuse",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "claim:dp-choices:try-every-last-move",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "claim:dp-2d:two-indices-two-dimensions",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:greedy",
+      "target": "claim:greedy:prove-the-choice",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:intervals",
+      "target": "claim:intervals:start-or-end-sort",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "claim:bit-manipulation:xor-cancels-pairs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "claim:bit-manipulation:drop-lowest-bit",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Key insight of the lesson"
+    },
+    {
+      "source": "article:tries",
+      "target": "article:tree-traversal",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:tries",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:recursion",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:stacks",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "article:tree-traversal",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:graph-bfs",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "article:graph-bfs",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:graph-dfs",
+      "target": "article:recursion",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "article:graph-bfs",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:topological-sort",
+      "target": "article:graph-dfs",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:union-find",
+      "target": "article:graph-dfs",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:graph-bfs",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:heaps",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "article:recursion",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:dp-basics",
+      "target": "article:arrays-hashing",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:dp-choices",
+      "target": "article:dp-basics",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "article:dp-basics",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:dp-2d",
+      "target": "article:dp-choices",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:greedy",
+      "target": "article:dp-choices",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:greedy",
+      "target": "article:sorting",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:sorting",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:greedy",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:bit-manipulation",
+      "target": "article:big-o",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Listed as a prerequisite of this lesson"
+    },
+    {
+      "source": "article:backtracking",
+      "target": "article:graph-dfs",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Backtracking is depth-first search over a tree of choices"
+    },
+    {
+      "source": "article:tree-traversal",
+      "target": "article:graph-bfs",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Level-order traversal is breadth-first search on a tree"
+    },
+    {
+      "source": "article:shortest-paths",
+      "target": "article:greedy",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Dijkstra is a greedy algorithm that is provably correct for non-negative weights"
+    },
+    {
+      "source": "article:intervals",
+      "target": "article:greedy",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Interval scheduling is the classic greedy setting"
+    },
+    {
+      "source": "entity:kahns-algorithm",
+      "target": "article:topological-sort",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "A concrete method for topological sorting"
+    },
+    {
+      "source": "entity:kahns-algorithm",
+      "target": "article:graph-bfs",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "A breadth-first search over ready tasks"
+    },
+    {
+      "source": "entity:kruskals-algorithm",
+      "target": "article:union-find",
+      "type": "builds_on",
+      "direction": "forward",
+      "weight": 0.8,
+      "description": "Uses union to decide which edges to keep"
+    },
+    {
+      "source": "entity:kruskals-algorithm",
+      "target": "article:greedy",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Takes the cheapest usable edge first"
+    },
+    {
+      "source": "entity:bellman-ford",
+      "target": "article:shortest-paths",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Shortest paths with negative weights"
+    },
+    {
+      "source": "entity:floyd-warshall",
+      "target": "article:shortest-paths",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Shortest paths between all pairs"
+    },
+    {
+      "source": "entity:longest-increasing-subsequence",
+      "target": "article:dp-choices",
+      "type": "exemplifies",
+      "direction": "forward",
+      "weight": 0.7,
+      "description": "Each state picks the best earlier chain to extend"
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:foundations",
+      "name": "Foundations",
+      "description": "Foundations (15 nodes)",
+      "nodeIds": [
+        "article:big-o",
+        "article:recursion",
+        "article:arrays-hashing",
+        "article:two-pointers",
+        "article:sliding-window",
+        "topic:foundations",
+        "claim:big-o:growth-not-time",
+        "claim:big-o:nested-not-always-quadratic",
+        "claim:recursion:base-case-and-smaller-call",
+        "claim:recursion:space-is-depth",
+        "claim:arrays-hashing:remember-what-you-saw",
+        "claim:two-pointers:sorted-order-picks-pointer",
+        "claim:sliding-window:update-enter-and-leave",
+        "claim:sliding-window:shrink-needs-monotonic-rule",
+        "entity:two-sum"
+      ]
+    },
+    {
+      "id": "layer:core-structures",
+      "name": "Core Structures",
+      "description": "Core Structures (14 nodes)",
+      "nodeIds": [
+        "article:prefix-sums",
+        "article:binary-search",
+        "article:stacks",
+        "article:linked-lists",
+        "article:sorting",
+        "topic:core-structures",
+        "claim:prefix-sums:range-is-a-subtraction",
+        "claim:binary-search:no-then-yes",
+        "claim:binary-search:keep-one-template",
+        "claim:stacks:monotonic-is-linear",
+        "claim:linked-lists:save-next-first",
+        "claim:sorting:merge-vs-quick",
+        "entity:merge-sort",
+        "entity:quicksort"
+      ]
+    },
+    {
+      "id": "layer:trees-and-search",
+      "name": "Trees and Search",
+      "description": "Trees and Search (16 nodes)",
+      "nodeIds": [
+        "article:tree-traversal",
+        "article:binary-search-trees",
+        "article:heaps",
+        "article:tries",
+        "article:backtracking",
+        "topic:trees-and-search",
+        "claim:tree-traversal:dfs-or-bfs",
+        "claim:binary-search-trees:whole-subtree-rule",
+        "claim:binary-search-trees:height-decides-cost",
+        "claim:heaps:min-heap-for-k-largest",
+        "entity:avl-tree",
+        "entity:red-black-tree",
+        "entity:heapq",
+        "claim:tries:cost-follows-word-length",
+        "claim:tries:end-marker",
+        "claim:backtracking:choose-explore-unchoose"
+      ]
+    },
+    {
+      "id": "layer:graphs",
+      "name": "Graphs",
+      "description": "Graphs (19 nodes)",
+      "nodeIds": [
+        "article:graph-bfs",
+        "article:graph-dfs",
+        "article:topological-sort",
+        "article:union-find",
+        "article:shortest-paths",
+        "topic:graphs",
+        "entity:dijkstras-algorithm",
+        "claim:graph-bfs:first-arrival-is-shortest",
+        "claim:graph-bfs:mark-on-enqueue",
+        "claim:graph-dfs:starts-count-components",
+        "claim:graph-dfs:three-states-for-cycles",
+        "claim:topological-sort:leftover-means-cycle",
+        "claim:union-find:near-constant-operations",
+        "claim:shortest-paths:closest-node-is-final",
+        "claim:shortest-paths:match-algorithm-to-weights",
+        "entity:kahns-algorithm",
+        "entity:kruskals-algorithm",
+        "entity:bellman-ford",
+        "entity:floyd-warshall"
+      ]
+    },
+    {
+      "id": "layer:dynamic-programming-and-beyond",
+      "name": "Dynamic Programming and Beyond",
+      "description": "Dynamic Programming and Beyond (15 nodes)",
+      "nodeIds": [
+        "article:dp-basics",
+        "article:dp-choices",
+        "article:dp-2d",
+        "article:greedy",
+        "article:intervals",
+        "article:bit-manipulation",
+        "topic:dynamic-programming-and-beyond",
+        "claim:dp-basics:solve-once-reuse",
+        "claim:dp-choices:try-every-last-move",
+        "claim:dp-2d:two-indices-two-dimensions",
+        "claim:greedy:prove-the-choice",
+        "claim:intervals:start-or-end-sort",
+        "claim:bit-manipulation:xor-cancels-pairs",
+        "claim:bit-manipulation:drop-lowest-bit",
+        "entity:longest-increasing-subsequence"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "Foundations",
+      "description": "Explore the Foundations section (5 articles)",
+      "nodeIds": [
+        "article:big-o",
+        "article:recursion",
+        "article:arrays-hashing"
+      ]
+    },
+    {
+      "order": 2,
+      "title": "Core Structures",
+      "description": "Explore the Core Structures section (5 articles)",
+      "nodeIds": [
+        "article:prefix-sums",
+        "article:binary-search",
+        "article:stacks"
+      ]
+    },
+    {
+      "order": 3,
+      "title": "Trees and Search",
+      "description": "Explore the Trees and Search section (5 articles)",
+      "nodeIds": [
+        "article:tree-traversal",
+        "article:binary-search-trees",
+        "article:heaps"
+      ]
+    },
+    {
+      "order": 4,
+      "title": "Graphs",
+      "description": "Explore the Graphs section (5 articles)",
+      "nodeIds": [
+        "article:graph-bfs",
+        "article:graph-dfs",
+        "article:topological-sort"
+      ]
+    },
+    {
+      "order": 5,
+      "title": "Dynamic Programming and Beyond",
+      "description": "Explore the Dynamic Programming and Beyond section (6 articles)",
+      "nodeIds": [
+        "article:dp-basics",
+        "article:dp-choices",
+        "article:dp-2d"
+      ]
+    }
+  ]
+}

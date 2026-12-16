@@ -1,11 +1,14 @@
 import datetime as dt
 import json
 import os
+import plistlib
 import re
 import sys
 import tempfile
 import threading
 import unittest
+from pathlib import Path
+from unittest import mock
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _TMP = tempfile.TemporaryDirectory()
 os.environ["LEARN_ALGOS_HOME"] = _TMP.name  # never touch real progress
 
-from learnalgos import config, quiz, server  # noqa: E402
+from learnalgos import config, lessons, notify, quiz, schedule, server  # noqa: E402
 from learnalgos.bank import all_questions, public  # noqa: E402
 
 
@@ -82,68 +85,135 @@ class BankTests(unittest.TestCase):
             exec(compile(code + "\n" + q["test"], "x", "exec"), {})
 
 
+def _wipe():
+    for f in ("progress.json", "daily.json"):
+        p = config.data_dir() / f
+        if p.exists():
+            p.unlink()
+
+
+MON = dt.date(2026, 1, 5)
+
+
+class LessonTests(unittest.TestCase):
+    def test_index_lists_every_lesson_once(self):
+        files = {p.stem for p in lessons.LESSONS_DIR.glob("*.md")} - {"index", "log", "CLAUDE"}
+        order = [slug for slug, _ in lessons._order()]
+        self.assertEqual(len(order), len(set(order)))
+        self.assertEqual(set(order), files)
+
+    def test_every_question_belongs_to_exactly_one_lesson(self):
+        used = [q for lesson in lessons.all_lessons().values() for q in lesson["questions"]]
+        self.assertEqual(sorted(used), sorted(q["id"] for q in all_questions()))
+        for slug, lesson in lessons.all_lessons().items():
+            self.assertGreaterEqual(len(lesson["questions"]), quiz.PER_TOPIC, slug)
+
+    def test_links_point_at_real_lessons(self):
+        every = lessons.all_lessons()
+        for slug, lesson in every.items():
+            for other in re.findall(r"\[\[([a-z0-9-]+)\]\]", lesson["body"]) + lesson["builds_on"]:
+                self.assertIn(other, every, slug)
+
+    def test_lesson_code_runs(self):
+        for slug, lesson in lessons.all_lessons().items():
+            blocks = re.findall(r"```python\n(.*?)```", lesson["body"], re.S)
+            self.assertTrue(blocks, slug)
+            for n, code in enumerate(blocks):
+                with self.subTest(lesson=slug, block=n):
+                    exec(compile(code, slug, "exec"), {})
+
+    def test_graph_covers_every_lesson(self):
+        for slug in lessons.all_lessons():
+            self.assertTrue(lessons.key_ideas(slug), "%s: rebuild with /understand-knowledge lessons" % slug)
+
+
 class QuizTests(unittest.TestCase):
     def setUp(self):
-        for f in ("progress.json", "daily.json"):
-            p = config.data_dir() / f
-            if p.exists():
-                p.unlink()
+        _wipe()
 
-    def test_daily_set_shape_and_stability(self):
-        day = dt.date(2026, 1, 5)
-        d1 = quiz.get_today(day)
-        self.assertEqual(len(d1["ids"]), 5)
-        self.assertEqual(len(set(d1["ids"])), 5)
-        types = {q["id"]: q["type"] for q in all_questions()}
-        self.assertEqual({types[i] for i in d1["ids"]}, {"mcq", "bigo", "flashcard", "fill"})
-        self.assertEqual(quiz.get_today(day)["ids"], d1["ids"])
+    def _finish(self, day, correct=True):
+        daily = quiz.get_today(day)
+        for qid in daily["ids"]:
+            quiz.record_answer(qid, correct, today=day)
+        return daily
 
-    def test_answering_completes_and_streaks(self):
-        day = dt.date(2026, 1, 5)
-        ids = quiz.get_today(day)["ids"]
-        for i, qid in enumerate(ids):
-            quiz.record_answer(qid, i % 2 == 0, today=day)
-        self.assertTrue(quiz.get_today(day)["completed"])
-        self.assertEqual(quiz.stats(day)["streak"], 1)
-        # double-submit is ignored
-        quiz.record_answer(ids[0], False, today=day)
-        self.assertEqual(quiz.stats(day)["answered"], 5)
-        # next day: streak survives until the day is missed
-        self.assertEqual(quiz.stats(day + dt.timedelta(days=1))["streak"], 1)
-        self.assertEqual(quiz.stats(day + dt.timedelta(days=2))["streak"], 0)
+    def test_first_session_is_three_questions_on_the_first_topic(self):
+        daily = quiz.get_today(MON)
+        first = next(iter(lessons.all_lessons().values()))
+        self.assertEqual(daily["topic"], first["slug"])
+        self.assertEqual(len(daily["ids"]), 3)
+        self.assertTrue(set(daily["ids"]) <= set(first["questions"]))
+        self.assertEqual(daily["review"], [])
+        self.assertEqual(quiz.get_today(MON)["ids"], daily["ids"])
 
-    def test_missed_questions_come_back_but_are_capped(self):
-        day = dt.date(2026, 1, 5)
-        ids = quiz.get_today(day)["ids"]
-        for qid in ids:
-            quiz.record_answer(qid, False, today=day)
-        nxt = quiz.get_today(day + dt.timedelta(days=1))["ids"]
-        self.assertEqual(len(nxt), 5)
-        self.assertEqual(len(set(nxt) & set(ids)), quiz.MAX_REVIEWS)
-        types = {q["id"]: q["type"] for q in all_questions()}
-        self.assertEqual({types[i] for i in nxt}, {"mcq", "bigo", "flashcard", "fill"})
+    def test_topic_waits_until_finished(self):
+        first = quiz.get_today(MON)["topic"]
+        self.assertEqual(quiz.get_today(MON + dt.timedelta(days=1))["topic"], first)
+        self._finish(MON + dt.timedelta(days=2))
+        self.assertEqual(quiz.get_today(MON + dt.timedelta(days=2))["topic"], first)  # same day
+        self.assertEqual(quiz.get_today(MON + dt.timedelta(days=3))["topic"], list(lessons.all_lessons())[1])
 
-    def test_correct_answers_are_not_due_tomorrow(self):
-        day = dt.date(2026, 1, 5)
-        ids = quiz.get_today(day)["ids"]
-        for qid in ids:
-            quiz.record_answer(qid, True, today=day)
-        nxt = quiz.get_today(day + dt.timedelta(days=1))["ids"]
-        self.assertFalse(set(nxt) & set(ids))
+    def test_one_missed_question_is_reviewed_later(self):
+        missed = self._finish(MON, correct=False)["ids"]
+        nxt = quiz.get_today(MON + dt.timedelta(days=1))
+        self.assertEqual(len(nxt["ids"]), 4)
+        self.assertEqual(len(nxt["review"]), quiz.MAX_REVIEWS)
+        self.assertTrue(set(nxt["review"]) <= set(missed))
 
-    def test_no_repeats_until_bank_is_seen(self):
-        seen = set()
-        day = dt.date(2026, 1, 5)
-        for n in range(6):
-            d = day + dt.timedelta(days=n)
-            for qid in quiz.get_today(d)["ids"]:
-                self.assertNotIn(qid, seen)
-                seen.add(qid)
-                quiz.record_answer(qid, True, today=d)
+    def test_every_topic_gets_a_full_session_then_it_cycles(self):
+        day = MON
+        order = list(lessons.all_lessons())
+        for slug in order + order[:2]:
+            daily = self._finish(day)
+            self.assertEqual(daily["topic"], slug)
+            self.assertEqual(len(daily["ids"]), 3, slug)
+            day += dt.timedelta(days=1)
+
+    def test_workday_streak_ignores_weekends(self):
+        fri, next_mon = dt.date(2026, 1, 9), dt.date(2026, 1, 12)
+        self._finish(fri)
+        self.assertEqual(quiz.stats(next_mon)["streak"], 1)
+        self._finish(next_mon)
+        self.assertEqual(quiz.stats(next_mon)["streak"], 2)
+        self.assertEqual(quiz.stats(dt.date(2026, 1, 14))["streak"], 0)  # Tuesday missed
+
+    def test_double_submit_counts_once(self):
+        qid = self._finish(MON)["ids"][0]
+        quiz.record_answer(qid, False, today=MON)
+        self.assertEqual(quiz.stats(MON)["answered"], 3)
+
+    def test_old_format_daily_file_is_replaced(self):
+        config.write_json(config.data_dir() / "daily.json",
+                          {"date": MON.isoformat(), "ids": [], "results": {}, "completed": False, "notified": True})
+        daily = quiz.get_today(MON)
+        self.assertIn("topic", daily)
+        self.assertTrue(daily["notified"])
 
     def test_unknown_question_rejected(self):
         with self.assertRaises(ValueError):
             quiz.record_answer("nope", True)
+
+
+class ScheduleTests(unittest.TestCase):
+    def test_weekend_notification_is_skipped(self):
+        class Saturday(dt.date):
+            @classmethod
+            def today(cls):
+                return cls(2026, 1, 10)
+
+        with mock.patch.object(notify.dt, "date", Saturday), mock.patch.object(notify, "send") as send:
+            self.assertEqual(notify.run_notify(), 0)
+        send.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "darwin", "launchd only")
+    def test_launchd_runs_monday_to_friday(self):
+        done = mock.Mock(returncode=0)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(schedule, "_run", return_value=done), \
+                mock.patch.object(schedule, "_mac_plist", return_value=Path(tmp) / "x.plist"):
+            schedule.install("09:30")
+            with open(Path(tmp) / "x.plist", "rb") as f:
+                when = plistlib.load(f)["StartCalendarInterval"]
+        self.assertEqual([w["Weekday"] for w in when], [1, 2, 3, 4, 5])
 
 
 class ServerTests(unittest.TestCase):
@@ -183,7 +253,8 @@ class ServerTests(unittest.TestCase):
 
     def test_today_and_answer_flow(self):
         data = json.load(self._get("/api/today"))
-        self.assertEqual(len(data["questions"]), 5)
+        self.assertEqual(len(data["questions"]), 3)
+        self.assertTrue(data["lesson"]["body"])
         for q in data["questions"]:
             self.assertNotIn("test", q)
         qid = data["questions"][0]["id"]
@@ -198,6 +269,32 @@ class ServerTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             server._NO_PROXY.open(bad, timeout=5)
         self.assertEqual(cm.exception.code, 400)
+
+
+    def test_lesson_endpoint(self):
+        lesson = json.load(self._get("/api/lesson?slug=binary-search"))
+        self.assertIn("understand-explain article:binary-search", lesson["command"])
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self._get("/api/lesson?slug=../../README")
+        self.assertEqual(cm.exception.code, 404)
+
+    def test_cross_site_style_posts_rejected(self):
+        for path, expected in (("/api/answer", 415), ("/api/shutdown", 404)):
+            req = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), data=b"{}",
+                                         headers={"Content-Type": "text/plain"}, method="POST")
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                server._NO_PROXY.open(req, timeout=5)
+            self.assertEqual(cm.exception.code, expected)
+
+
+class ReplaceServerTests(unittest.TestCase):
+    def test_outdated_server_can_be_stopped(self):
+        httpd = server.make_server(0)
+        thread = threading.Thread(target=server.serve_forever, args=(httpd,), daemon=True)
+        thread.start()
+        self.assertTrue(server._stop(httpd.server_address[1]))
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
 
 
 if __name__ == "__main__":

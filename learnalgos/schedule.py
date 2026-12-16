@@ -1,4 +1,4 @@
-"""Install/remove the daily job using each OS's native scheduler.
+"""Install/remove the weekday (Mon-Fri) job using each OS's native scheduler.
 
 macOS   launchd LaunchAgent  (runs on wake if the Mac was asleep at the scheduled time)
 Windows Task Scheduler       (StartWhenAvailable, best effort)
@@ -56,7 +56,7 @@ def install(hhmm):
             "Label": LABEL,
             "ProgramArguments": [sys.executable, _script(), "notify"],
             "WorkingDirectory": str(config.ROOT),
-            "StartCalendarInterval": {"Hour": h, "Minute": m},
+            "StartCalendarInterval": [{"Weekday": day, "Hour": h, "Minute": m} for day in range(1, 6)],
             "EnvironmentVariables": _env({"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}),
             "StandardOutPath": str(config.data_dir() / "notify.log"),
             "StandardErrorPath": str(config.data_dir() / "notify.log"),
@@ -77,7 +77,7 @@ def install(hhmm):
         if os.path.exists(pyw):
             exe = pyw
         tr = '"%s" "%s" notify' % (exe, _script())
-        r = _run(["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", "%02d:%02d" % (h, m),
+        r = _run(["schtasks", "/Create", "/F", "/SC", "WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "%02d:%02d" % (h, m),
                   "/TN", WIN_TASK, "/TR", tr])
         if r.returncode != 0:
             raise SystemExit("schtasks failed: " + (r.stderr or r.stdout).strip())
@@ -90,7 +90,7 @@ def install(hhmm):
     lines = existing.stdout.splitlines() if existing.returncode == 0 else []
     lines = [l for l in lines if CRON_MARK not in l]
     extra = "".join("%s=%s " % (k, shlex.quote(v)) for k, v in _env({}).items())
-    lines.append("%d %d * * * DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%d/bus %s%s %s notify %s"
+    lines.append("%d %d * * 1-5 DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%d/bus %s%s %s notify %s"
                  % (m, h, os.getuid(), extra, shlex.quote(sys.executable), shlex.quote(_script()), CRON_MARK))
     r = subprocess.run(["crontab", "-"], input="\n".join(lines) + "\n", text=True, capture_output=True)
     if r.returncode != 0:

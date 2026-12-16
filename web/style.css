@@ -71,3 +71,29 @@ input.blank.bad { border-color: var(--bad); background: var(--bad-bg); }
 .stat b { display: block; font-size: 22px; }
 .stat span { color: var(--muted); font-size: 13px; }
 .kbd { color: var(--muted); font-size: 12px; margin-top: 18px; }
+
+nav { display: flex; gap: 6px; margin-top: 14px; }
+nav button { font: inherit; font-size: 14px; background: none; color: var(--muted); border: 1px solid transparent; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+nav button.on { color: var(--accent); border-color: var(--line); background: var(--card); }
+.dots:empty { display: none; }
+.dots:empty + #app { margin-top: 14px; }
+a { color: var(--accent); }
+h2.title { font-size: 26px; }
+h3 { font-size: 16px; margin: 24px 0 8px; }
+.lesson li, .explain li { margin-bottom: 5px; }
+.lesson ul, .lesson ol, .explain ul, .explain ol { padding-left: 22px; margin: 0 0 12px; }
+.tags .back { margin-left: auto; }
+.map { width: 100%; height: auto; display: block; margin-bottom: 8px; }
+.map path { fill: none; stroke: var(--line); stroke-width: 2; }
+.map rect { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.map text { fill: var(--ink); font-size: 12.5px; text-anchor: middle; }
+.map text.col { fill: var(--muted); font-size: 11px; }
+.map .node:not(.current) { cursor: pointer; }
+.map .node:not(.current):hover rect { stroke: var(--accent); }
+.map .current rect { fill: var(--accent); stroke: var(--accent); }
+.map .current text { fill: var(--accent-ink); font-weight: 700; }
+.deeper { border: 1px dashed var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 22px; }
+.deeper p { margin: 4px 0 8px; }
+.copy { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px 8px; font-size: 13px; }
+.copy button { padding: 4px 12px; font-size: 13px; }

@@ -1,12 +1,13 @@
 """Native desktop notification (macOS, Windows, Linux) and the daily `notify` action."""
 import base64
+import datetime as dt
 import platform
 import shutil
 import subprocess
 import webbrowser
 from xml.sax.saxutils import escape, quoteattr
 
-from . import config, quiz, server
+from . import config, lessons, quiz, server
 
 TITLE = "Daily Algorithms"
 
@@ -52,7 +53,10 @@ def send(title, message, url):
 
 
 def run_notify(force=False, open_browser=None):
-    """The 9:30 job: notify once per day, and open the quiz."""
+    """The 9:30 job: on workdays, notify once and open today's lesson."""
+    if not force and not quiz.is_workday(dt.date.today()):
+        print("No lesson on weekends; use --force to send anyway.")
+        return 0
     cfg = config.load_config()
     daily = quiz.get_today()
     if not force and (daily["notified"] or daily["completed"]):
@@ -60,7 +64,8 @@ def run_notify(force=False, open_browser=None):
         return 0
     url = server.ensure_running(cfg)
     s = quiz.stats()
-    msg = "Your %d questions for today are ready." % len(daily["ids"])
+    title = lessons.all_lessons()[daily["topic"]]["title"]
+    msg = "Today: %s. A short lesson, then %d questions." % (title, len(daily["ids"]))
     if s["streak"]:
         msg += " Current streak: %d day%s." % (s["streak"], "" if s["streak"] == 1 else "s")
     shown = send(TITLE, msg, url)
@@ -69,5 +74,5 @@ def run_notify(force=False, open_browser=None):
         open_browser = cfg["auto_open"]
     if open_browser or not shown:  # never fail silently: fall back to opening the browser
         webbrowser.open(url)
-    print("Notification %s. Quiz at %s" % ("sent" if shown else "not shown (opened browser instead)", url))
+    print("Notification %s. Lesson at %s" % ("sent" if shown else "not shown (opened browser instead)", url))
     return 0

@@ -664,4 +664,91 @@ QUESTIONS = [
          assert max_area([1, 1]) == 1
          assert max_area([4, 3, 2, 1, 4]) == 16
          """),
+    fill("fill-fast-power", "Recursion", "**Fast power**: complete the recursive solution that halves the exponent.",
+         """
+         def power(x, n):
+             if n == ___1___:
+                 return 1
+             half = power(x, n ___2___ 2)
+             if n % 2 == 0:
+                 return half * ___3___
+             return half * half * x
+         """,
+         {1: ["0"], 2: ["//"], 3: ["half"]},
+         """
+         The base case is `n == 0`. Each call solves the problem for half the exponent once, stores it in `half`, and squares it. That makes O(log n) calls. An odd exponent needs one extra factor of `x`.
+         """,
+         """
+         assert power(3, 5) == 243
+         assert power(2, 10) == 1024
+         assert power(7, 0) == 1
+         """),
+    fill("fill-merge-sort", "Sorting", "**Merge step**: combine two sorted lists, the heart of merge sort.",
+         """
+         def merge(left, right):
+             out, i, j = [], 0, 0
+             while i < len(left) and j < len(right):
+                 if left[i] <= right[j]:
+                     out.append(left[i])
+                     ___1___ += 1
+                 else:
+                     out.append(right[j])
+                     ___2___ += 1
+             return out + left[___3___:] + right[___4___:]
+         """,
+         {1: ["i"], 2: ["j"], 3: ["i"], 4: ["j"]},
+         """
+         Each step takes the smaller front item and advances that list's index. When one list runs out, whatever is left in the other is already sorted, so append it. `<=` takes the left item on ties, which keeps the sort stable.
+         """,
+         """
+         assert merge([2, 5], [1, 4]) == [1, 2, 4, 5]
+         assert merge([], [1]) == [1]
+         assert merge([1, 3, 3], [3]) == [1, 3, 3, 3]
+         """),
+    fill("fill-grid-bfs", "Graphs", "**Shortest path in a grid**: complete the BFS (0 is open, 1 is a wall).",
+         """
+         from collections import deque
+
+         def shortest_path(grid):
+             rows, cols = len(grid), len(grid[0])
+             q = deque([(0, 0, 0)])                  # row, col, steps
+             seen = {(0, 0)}
+             while q:
+                 r, c, steps = q.___1___()
+                 if (r, c) == (rows - 1, cols - 1):
+                     return ___2___
+                 for nr, nc in ((r+1, c), (r-1, c), (r, c+1), (r, c-1)):
+                     if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 0 and (nr, nc) not in seen:
+                         seen.___3___((nr, nc))
+                         q.append((nr, nc, steps + ___4___))
+             return -1
+         """,
+         {1: ["popleft"], 2: ["steps"], 3: ["add"], 4: ["1"]},
+         """
+         BFS takes the oldest entry first (`popleft`), so cells come out in order of distance and the first arrival at the goal is the shortest. Mark a cell as seen when you add it to the queue, and each neighbor is one step further.
+         """,
+         """
+         assert shortest_path([[0, 0], [1, 0]]) == 2
+         assert shortest_path([[0, 1], [1, 0]]) == -1
+         assert shortest_path([[0]]) == 0
+         """),
+    fill("fill-jump-game", "Greedy", "**Jump Game**: complete the greedy reachability check.",
+         """
+         def can_jump(nums):
+             farthest = 0
+             for i, step in enumerate(nums):
+                 if i > ___1___:
+                     return ___2___
+                 farthest = ___3___(farthest, i + step)
+             return True
+         """,
+         {1: ["farthest"], 2: ["False"], 3: ["max"]},
+         """
+         `farthest` is the furthest index reachable so far. If the loop arrives at an index beyond it, nothing could have jumped there. Otherwise extend the reach with `i + step`.
+         """,
+         """
+         assert can_jump([2, 3, 1, 1, 4]) is True
+         assert can_jump([3, 2, 1, 0, 4]) is False
+         assert can_jump([0]) is True
+         """),
 ]

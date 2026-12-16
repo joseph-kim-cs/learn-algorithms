@@ -1,7 +1,7 @@
 import argparse
 import webbrowser
 
-from . import config, notify, quiz, schedule, server
+from . import config, lessons, notify, quiz, schedule, server
 
 
 def _coerce(key, value):
@@ -47,7 +47,7 @@ def cmd_install(args):
     cfg["time"] = hhmm
     config.save_config(cfg)
     print(schedule.install(hhmm))
-    print("You'll get a notification every day at %s. Try it now:  python3 learn.py notify --force" % hhmm)
+    print("You'll get a notification Monday to Friday at %s. Try it now:  python3 learn.py notify --force" % hhmm)
     return 0
 
 
@@ -58,7 +58,7 @@ def cmd_uninstall(args):
 
 def cmd_status(args):
     cfg = config.load_config()
-    print("Schedule : %s  (daily at %s)" % (schedule.status(), cfg["time"]))
+    print("Schedule : %s  (Mon-Fri at %s)" % (schedule.status(), cfg["time"]))
     print("Server   : %s" % ("running on port %d" % cfg["port"] if server.ping(int(cfg["port"])) else "not running"))
     print("Progress : %s" % config.data_dir())
     return cmd_stats(args)
@@ -67,7 +67,10 @@ def cmd_status(args):
 def cmd_stats(args):
     s = quiz.stats()
     acc = "%d%%" % round(100 * s["correct"] / s["answered"]) if s["answered"] else "-"
-    print("Streak   : %d day(s)   Days completed: %d" % (s["streak"], s["days_completed"]))
+    print("Streak   : %d workday(s)   Topics finished: %d/%d" % (s["streak"], s["topics_done"], s["topics_total"]))
+    today = quiz.get_today()
+    print("Today    : %s%s" % (lessons.all_lessons()[today["topic"]]["title"],
+                              " (done)" if today["completed"] else ""))
     print("Answered : %d   Accuracy: %s   Mastered: %d   Seen: %d/%d questions"
           % (s["answered"], acc, s["mastered"], s["questions_seen"], s["bank_size"]))
     if s["topics"]:
@@ -99,13 +102,14 @@ def cmd_check(args):
     for q in qs:
         counts[q["type"]] = counts.get(q["type"], 0) + 1
     print("%d questions: %s" % (len(qs), ", ".join("%s=%d" % kv for kv in sorted(counts.items()))))
+    print("%d lessons" % len(lessons.all_lessons()))
     return 0
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="learn.py", description="Five algorithm questions a day.")
+    p = argparse.ArgumentParser(prog="learn.py", description="One algorithm topic every workday.")
     sub = p.add_subparsers(dest="cmd")
-    sub.add_parser("open", help="open today's quiz in your browser (default)").set_defaults(fn=cmd_open)
+    sub.add_parser("open", help="open today's lesson in your browser (default)").set_defaults(fn=cmd_open)
     sp = sub.add_parser("serve", help="run the quiz server in the foreground")
     sp.add_argument("--port", type=int)
     sp.add_argument("--no-open", action="store_true")
@@ -115,7 +119,7 @@ def main(argv=None):
     sn.add_argument("--force", action="store_true", help="send even if already sent/completed today")
     sn.add_argument("--no-open", action="store_true", help="don't open the browser")
     sn.set_defaults(fn=cmd_notify)
-    si = sub.add_parser("install", help="schedule the daily notification")
+    si = sub.add_parser("install", help="schedule the Mon-Fri notification")
     si.add_argument("--time", help="HH:MM, 24h local time (default 09:30)")
     si.set_defaults(fn=cmd_install)
     sub.add_parser("uninstall", help="remove the daily schedule").set_defaults(fn=cmd_uninstall)
