@@ -48,7 +48,7 @@ This needs the plugin installed in Claude Code. Its graph lookup also uses Node;
 
 ## How the notification works
 
-The OS scheduler runs `learn.py notify`, which starts a tiny local web server (only reachable from your own machine), shows a native notification, and opens the lesson in your browser. The server shuts itself down after 2 hours of inactivity.
+The OS scheduler runs `learn.py notify`, which starts a tiny local web server (only reachable from your own machine), shows a native notification, and opens the lesson in your browser. The server keeps running until you restart or log out, so you can answer whenever you like. If a page says the app isn't running, run `python3 learn.py`.
 
 | OS | Scheduler | Notification |
 |---|---|---|
@@ -67,7 +67,7 @@ python3 learn.py                          # open today's lesson
 python3 learn.py notify --force           # send the notification now
 python3 learn.py status                   # schedule, today's topic and progress
 python3 learn.py stats                    # streak, accuracy, weakest topics
-python3 learn.py config                   # show settings (time, port, auto_open, idle_minutes)
+python3 learn.py config                   # show settings (time, port, auto_open)
 python3 learn.py config auto_open false   # notification only; don't open the browser
 python3 learn.py install --time 08:45     # change the time
 python3 learn.py uninstall

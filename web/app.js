@@ -68,9 +68,18 @@ async function submit(q, correct, response) {
   try {
     data = await api("/api/answer", { id: q.id, correct, response });
   } catch (err) {
-    return location.reload(); // e.g. the tab was left open overnight
+    if (err instanceof TypeError) return showOffline(); // fetch couldn't reach the server
+    return location.reload(); // the server refused, e.g. the tab was left open overnight
   }
   render();
+}
+
+// Stay on the page: reloading with no server would replace it with the browser's error screen.
+function showOffline() {
+  if (!document.getElementById("offline")) {
+    app.insertAdjacentHTML("afterbegin", `<div id="offline" class="banner bad" role="alert">The app isn't running, so that didn't go through. In a terminal, run <code>python3 learn.py</code> in the learn-algorithms folder, then try again here.</div>`);
+  }
+  document.getElementById("offline").scrollIntoView({ block: "nearest" });
 }
 
 // ---------- chrome ----------
@@ -290,7 +299,11 @@ function go(target) {
 
 async function openLesson(slug) {
   if (slug === data.lesson.slug) return go("lesson");
-  reading = await api(`/api/lesson?slug=${encodeURIComponent(slug)}`);
+  try {
+    reading = await api(`/api/lesson?slug=${encodeURIComponent(slug)}`);
+  } catch (err) {
+    return showOffline();
+  }
   go("read");
 }
 
