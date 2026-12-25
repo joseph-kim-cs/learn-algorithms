@@ -32,7 +32,7 @@ def cmd_serve(args):
     print("Serving on http://localhost:%d/  (Ctrl+C to stop)" % port, flush=True)
     if not args.no_open:
         webbrowser.open("http://localhost:%d/" % port)
-    server.serve_forever(httpd, args.idle_minutes)
+    server.serve_forever(httpd)
     return 0
 
 
@@ -113,7 +113,6 @@ def main(argv=None):
     sp = sub.add_parser("serve", help="run the quiz server in the foreground")
     sp.add_argument("--port", type=int)
     sp.add_argument("--no-open", action="store_true")
-    sp.add_argument("--idle-minutes", type=int, default=0, help="exit after this many idle minutes")
     sp.set_defaults(fn=cmd_serve)
     sn = sub.add_parser("notify", help="send today's notification (what the scheduler runs)")
     sn.add_argument("--force", action="store_true", help="send even if already sent/completed today")

@@ -11,7 +11,6 @@ DEFAULTS = {
     "time": "09:30",      # daily notification time (24h, local)
     "port": 8765,         # local quiz server port
     "auto_open": True,    # also open the quiz in your browser when the notification fires
-    "idle_minutes": 120,  # background server exits after this much inactivity
 }
 
 

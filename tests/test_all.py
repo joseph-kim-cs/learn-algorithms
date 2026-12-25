@@ -288,6 +288,12 @@ class ServerTests(unittest.TestCase):
 
 
 class ReplaceServerTests(unittest.TestCase):
+    def test_background_server_has_no_idle_timeout(self):
+        with mock.patch.object(server.subprocess, "Popen") as popen, \
+                mock.patch.object(server, "ping", return_value=True):
+            server._spawn(8765)
+        self.assertNotIn("--idle-minutes", popen.call_args[0][0])
+
     def test_outdated_server_can_be_stopped(self):
         httpd = server.make_server(0)
         thread = threading.Thread(target=server.serve_forever, args=(httpd,), daemon=True)

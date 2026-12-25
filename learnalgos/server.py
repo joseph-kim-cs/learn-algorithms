@@ -44,7 +44,6 @@ class Handler(BaseHTTPRequestHandler):
         self._send(json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8", status)
 
     def do_GET(self):
-        self.server.last_hit = time.time()
         if not self._host_ok():
             return self._json({"error": "forbidden"}, 403)
         path = urlparse(self.path).path
@@ -70,7 +69,6 @@ class Handler(BaseHTTPRequestHandler):
         self._send(f.read_bytes(), ctype)
 
     def do_POST(self):
-        self.server.last_hit = time.time()
         if not self._host_ok():
             return self._json({"error": "forbidden"}, 403)
         path = urlparse(self.path).path
@@ -129,20 +127,11 @@ def _port_busy(port):
 
 
 def make_server(port):
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    httpd.last_hit = time.time()
-    return httpd
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
-def serve_forever(httpd, idle_minutes=0):
-    if idle_minutes:
-        def watchdog():
-            while True:
-                time.sleep(30)
-                if time.time() - httpd.last_hit > idle_minutes * 60:
-                    httpd.shutdown()
-                    return
-        threading.Thread(target=watchdog, daemon=True).start()
+def serve_forever(httpd):
+    """Run until stopped. No idle timeout: a quiz tab may be answered hours after it opens."""
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -159,12 +148,12 @@ def ensure_running(cfg):
         if reply and reply.get("version") == VERSION:
             return "http://localhost:%d/" % port
         if (reply and _stop(port)) or not _port_busy(port):
-            _spawn(port, cfg)
+            _spawn(port)
             return "http://localhost:%d/" % port
     raise RuntimeError("no free port between %d and %d" % (first, first + 9))
 
 
-def _spawn(port, cfg):
+def _spawn(port):
     exe = sys.executable
     kwargs = {}
     if os.name == "nt":
@@ -176,7 +165,7 @@ def _spawn(port, cfg):
     log = open(config.data_dir() / "server.log", "a")
     subprocess.Popen(
         [exe, str(config.ROOT / "learn.py"), "serve", "--no-open",
-         "--port", str(port), "--idle-minutes", str(cfg["idle_minutes"])],
+         "--port", str(port)],
         stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=str(config.ROOT), **kwargs)
     for _ in range(50):
         if ping(port):
