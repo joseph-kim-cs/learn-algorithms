@@ -1,6 +1,6 @@
 ---
 builds_on: tree-traversal, arrays-hashing
-questions: mcq-bfs-queue, mcq-shortest-path-unweighted, mcq-multi-source-bfs, mcq-deque, bigo-bfs-space, bigo-list-pop0, fc-rotting-oranges, fill-grid-bfs
+questions: mcq-bfs-queue, mcq-shortest-path-unweighted, mcq-multi-source-bfs, mcq-deque, bigo-bfs-space, bigo-list-pop0, fc-rotting-oranges, fill-grid-bfs, mcq-bfs-mark, mcq-bfs-distance
 ---
 # Graphs and Breadth-First Search
 

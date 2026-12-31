@@ -1,6 +1,6 @@
 ---
 builds_on: dp-basics
-questions: mcq-coin-change-greedy, mcq-lis-optimal, fc-coin-change, fill-coin-change
+questions: mcq-coin-change-greedy, mcq-lis-optimal, fc-coin-change, fill-coin-change, fill-coin-change-2, mcq-knapsack-direction, mcq-coin-impossible, mcq-coin-init, mcq-knapsack-greedy, mcq-knapsack-cost
 ---
 # DP with Choices (Coin Change)
 

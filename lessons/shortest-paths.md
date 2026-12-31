@@ -1,6 +1,6 @@
 ---
 builds_on: graph-bfs, heaps
-questions: mcq-dijkstra-negative, mcq-prim-structure, bigo-dijkstra, bigo-floyd-warshall, fc-dijkstra, fill-dijkstra
+questions: mcq-dijkstra-negative, mcq-prim-structure, bigo-dijkstra, bigo-floyd-warshall, fc-dijkstra, fill-dijkstra, fill-dijkstra-2, mcq-bellman-ford, mcq-dijkstra-stale, mcq-zero-one-bfs
 ---
 # Shortest Paths (Dijkstra)
 

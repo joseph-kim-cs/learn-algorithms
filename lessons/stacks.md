@@ -1,6 +1,6 @@
 ---
 builds_on: arrays-hashing
-questions: mcq-monotonic-stack, fc-valid-parens, fc-daily-temps, fill-valid-parens, fill-daily-temps
+questions: mcq-monotonic-stack, fc-valid-parens, fc-daily-temps, fill-valid-parens, fill-valid-parens-2, fill-daily-temps, fill-daily-temps-2, mcq-stack-order, mcq-min-stack, mcq-monotonic-cost
 ---
 # Stacks and Monotonic Stacks
 

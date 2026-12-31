@@ -1,6 +1,6 @@
 # Learn Algorithms
 
-One algorithm topic every workday. At 9:30 am, Monday to Friday, a notification opens today's short lesson, followed by three questions that check you understood it. Every question ends with an explanation, whether you got it right or not.
+One algorithm topic every workday. At 9:30 am, Monday to Friday, a notification opens today's short lesson, followed by five multiple-choice questions that check you understood it. Every question ends with an explanation, whether you got it right or not.
 
 **Zero dependencies to use.** Just Python 3.8+ (standard library only).
 
@@ -8,7 +8,7 @@ One algorithm topic every workday. At 9:30 am, Monday to Friday, a notification 
 
 1. **Read the lesson** (a few minutes): the idea, a worked example, Python code, costs, when to recognize it, and common mistakes.
 2. **See where it fits**: a concept map of what the topic builds on and leads to, plus its key ideas.
-3. **Answer three questions** about that topic: one concept or Big-O, one flash card, one fill-in-the-code (when the topic has each kind). One question you missed on an earlier topic may be added.
+3. **Answer five multiple-choice questions**: concepts and patterns, Big-O, and picking the line that completes a piece of code. If you missed something on an earlier topic, one of the five revisits it.
 4. **Dig deeper** if you want: copy the command into Claude Code (below).
 
 The 26 topics run over about five weeks, in the order of [`lessons/index.md`](lessons/index.md): foundations, core structures, trees and search, graphs, then dynamic programming and beyond. A topic stays current until you finish its questions, so a skipped day never skips a topic. After the last one, it starts over with the topic you studied longest ago. The **Learning path** tab lets you reread any lesson.
@@ -75,7 +75,7 @@ python3 learn.py serve                    # run the server in the foreground
 python3 learn.py check                    # count questions and lessons
 ```
 
-Keyboard shortcuts in the questions: `1`-`4` to answer, `Space` to reveal a flash card (`1` = knew it, `2` = missed it), `Enter` to continue.
+Keyboard shortcuts in the questions: the number keys to answer, `Enter` to continue.
 
 ## Progress and syncing between laptops
 
@@ -94,7 +94,7 @@ Set it in the shell where you run `install`; it is baked into the scheduled job 
 - Questions are plain Python in [`learnalgos/bank/`](learnalgos/bank).
 - A lesson is a markdown file in `lessons/`. Its frontmatter lists the question ids that check it and the lessons it builds on. Add it to `lessons/index.md` to place it in the path.
 
-The tests run every lesson's code and every fill-in answer key, and check that each question belongs to exactly one lesson:
+The tests run every lesson's code and every option of every code question, and check that each question belongs to exactly one lesson:
 
 ```bash
 python3 -m unittest discover -s tests

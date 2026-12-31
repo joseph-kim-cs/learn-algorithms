@@ -1,6 +1,6 @@
 ---
 builds_on: recursion, stacks
-questions: mcq-backtracking-pattern, bigo-subsets, bigo-permutations, fc-subsets, fc-permutations, fc-word-search, fill-subsets
+questions: mcq-backtracking-pattern, bigo-subsets, bigo-permutations, fc-subsets, fc-permutations, fc-word-search, fill-subsets, fill-subsets-2, mcq-prune, mcq-backtrack-copy
 ---
 # Backtracking
 

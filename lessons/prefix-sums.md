@@ -1,6 +1,6 @@
 ---
 builds_on: arrays-hashing
-questions: mcq-prefix-sum, fc-prefix-pivot, fc-subarray-sum-k, fc-product-except-self, fill-product-except-self
+questions: mcq-prefix-sum, fc-prefix-pivot, fc-subarray-sum-k, fc-product-except-self, fill-product-except-self, fill-product-except-self-2, mcq-prefix-formula, mcq-prefix-seed, mcq-prefix-updates, mcq-prefix-2d
 ---
 # Prefix Sums
 

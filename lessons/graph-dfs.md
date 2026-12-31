@@ -1,6 +1,6 @@
 ---
 builds_on: graph-bfs, recursion
-questions: mcq-islands-complexity, mcq-cycle-directed, bigo-graph-traversal, fc-num-islands, fc-clone-graph, fill-num-islands
+questions: mcq-islands-complexity, mcq-cycle-directed, bigo-graph-traversal, fc-num-islands, fc-clone-graph, fill-num-islands, fill-num-islands-2, mcq-dfs-stack, mcq-dfs-components, mcq-dfs-undirected-cycle
 ---
 # Depth-First Search on Graphs
 

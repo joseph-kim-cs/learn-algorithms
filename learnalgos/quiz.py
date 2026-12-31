@@ -2,13 +2,15 @@
 
 One lesson per workday, in the order of lessons/index.md. A topic stays current until
 its questions are answered, so a skipped day never skips a topic. Each session asks
-three questions about that lesson, plus at most one missed question from an earlier one.
+five multiple-choice questions: about that lesson, except that at most one is a missed question
+from an earlier one.
 
 Each question sits in a Leitner box (1-5). A wrong answer sends it back to box 1
 (due again the next day); a right answer moves it up: 1, 3, 7, 14, 30 days.
 """
 import datetime as dt
 import random
+import re
 import threading
 
 from . import config, lessons
@@ -16,8 +18,8 @@ from .bank import all_questions, public
 
 LOCK = threading.RLock()
 INTERVAL_DAYS = {1: 1, 2: 3, 3: 7, 4: 14, 5: 30}
-SLOTS = [("mcq", "bigo"), ("flashcard",), ("fill",)]  # concept, recall, code
-PER_TOPIC = len(SLOTS)
+PER_DAY = 5
+SLOTS = ["mcq", "bigo", "code", "mcq", "code"]  # the mix to aim for
 MAX_REVIEWS = 1  # missed questions from earlier topics, per day
 
 
@@ -61,6 +63,11 @@ def current_topic(topics_done, order):
     return min(order, key=lambda s: topics_done[s])
 
 
+def exercise(qid):
+    """Questions on the same exercise can give away each other's answers."""
+    return re.sub(r"^(fc|fill)-|-\d+$", "", qid)
+
+
 def choose(today, lesson, progress):
     """Return (question ids, review ids) for a day's session on `lesson`."""
     rng = random.Random(today.isoformat())
@@ -71,20 +78,23 @@ def choose(today, lesson, progress):
         return (_priority(records.get(qid), today), rng.random())
 
     pool = sorted((q for q in lesson["questions"] if q in bank), key=rank)
-    chosen = []
-    for kinds in SLOTS:
-        match = [q for q in pool if bank[q]["type"] in kinds and q not in chosen]
-        if match:
-            chosen.append(match[0])
-    for qid in pool:  # a lesson lacking one kind still gets a full set
-        if len(chosen) >= PER_TOPIC:
-            break
-        if qid not in chosen:
-            chosen.append(qid)
-
     missed = sorted((q for q in records if q in bank and q not in pool
                      and _priority(records[q], today)[0] == 0), key=rank)
     review = missed[:MAX_REVIEWS]
+    wanted = PER_DAY - len(review)
+    chosen, used = [], {exercise(q) for q in review}
+
+    def take(qid):
+        if len(chosen) < wanted and exercise(qid) not in used:
+            chosen.append(qid)
+            used.add(exercise(qid))
+            return True
+        return False
+
+    for kind in SLOTS:
+        any(take(q) for q in pool if bank[q]["type"] == kind)
+    for qid in pool:  # a lesson lacking one kind still gets a full set
+        take(qid)
     return chosen + review, review
 
 
@@ -95,7 +105,8 @@ def get_today(today=None):
         every = lessons.all_lessons()
         daily = config.read_json(_daily_path(), None)
         same_day = bool(daily) and daily.get("date") == today.isoformat()
-        if same_day and daily.get("topic") in every and set(daily["ids"]) <= bank_ids:
+        if same_day and daily.get("topic") in every and set(daily["ids"]) <= bank_ids \
+                and (daily["results"] or len(daily["ids"]) == PER_DAY):
             return daily
         progress = _load_progress()
         topic = current_topic(progress["topics_done"], list(every))

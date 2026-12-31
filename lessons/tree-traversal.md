@@ -1,6 +1,6 @@
 ---
 builds_on: recursion, linked-lists
-questions: mcq-level-order, fc-max-depth, fc-level-order, fc-lca, fill-level-order, fill-max-depth
+questions: mcq-level-order, fc-max-depth, fc-level-order, fc-lca, fill-level-order, fill-level-order-2, fill-max-depth, mcq-preorder-trace, mcq-postorder-use, mcq-preorder-stack
 ---
 # Binary Tree Traversal
 

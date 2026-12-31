@@ -1,6 +1,6 @@
 ---
 builds_on: arrays-hashing
-questions: mcq-two-pointer-sorted, fc-move-zeroes, fc-is-subsequence, fc-container-water, fc-three-sum, fill-container-water
+questions: mcq-two-pointer-sorted, fc-move-zeroes, fc-is-subsequence, fc-container-water, fc-three-sum, fill-container-water, fill-container-water-2, mcq-palindrome-pointers, mcq-pair-sum-move, mcq-dedupe-sorted
 ---
 # Two Pointers
 

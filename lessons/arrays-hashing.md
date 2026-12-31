@@ -1,6 +1,6 @@
 ---
 builds_on: big-o
-questions: fc-two-sum, fc-group-anagrams, fill-two-sum, mcq-hash-worst, bigo-hash-loop, bigo-dynamic-array, bigo-string-concat
+questions: fc-two-sum, fc-group-anagrams, fill-two-sum, mcq-hash-worst, bigo-hash-loop, bigo-dynamic-array, bigo-string-concat, mcq-contains-duplicate, mcq-anagram-check, mcq-list-as-key
 ---
 # Arrays and Hashing
 

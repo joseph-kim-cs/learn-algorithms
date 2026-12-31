@@ -1,6 +1,6 @@
 ---
 builds_on: graph-dfs
-questions: mcq-union-find-cost, mcq-kruskal, fc-union-find, fill-union-find
+questions: mcq-union-find-cost, mcq-kruskal, fc-union-find, fill-union-find, fill-union-find-2, mcq-uf-find, mcq-uf-cycle, mcq-uf-count, mcq-uf-compression, mcq-uf-fit
 ---
 # Union-Find
 

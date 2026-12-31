@@ -1,6 +1,6 @@
 ---
 builds_on: tree-traversal, binary-search
-questions: mcq-bst-inorder, mcq-avl-balance, fc-validate-bst, fill-validate-bst
+questions: mcq-bst-inorder, mcq-avl-balance, fc-validate-bst, fill-validate-bst, fill-validate-bst-2, mcq-bst-search-cost, mcq-bst-sorted-insert, mcq-bst-min, mcq-bst-delete, mcq-bst-lca
 ---
 # Binary Search Trees
 

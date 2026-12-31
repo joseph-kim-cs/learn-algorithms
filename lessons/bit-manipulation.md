@@ -1,6 +1,6 @@
 ---
 builds_on: big-o
-questions: mcq-bit-trick, fc-single-number, fc-counting-bits, fill-count-bits
+questions: mcq-bit-trick, fc-single-number, fc-counting-bits, fill-count-bits, fill-count-bits-2, mcq-and-one, mcq-shift-value, mcq-xor-identities, mcq-power-of-two, mcq-bit-test
 ---
 # Bit Manipulation
 
