@@ -1,6 +1,6 @@
 ---
 builds_on: dp-basics, dp-choices
-questions: bigo-dp-grid, bigo-lcs, fc-lcs, fc-edit-distance, fc-unique-paths, fill-lcs
+questions: bigo-dp-grid, bigo-lcs, fc-lcs, fc-edit-distance, fc-unique-paths, fill-lcs, fill-lcs-2, mcq-grid-paths, mcq-edit-base, mcq-row-rolling
 ---
 # Two-Dimensional DP
 

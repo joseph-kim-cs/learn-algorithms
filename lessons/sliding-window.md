@@ -1,6 +1,6 @@
 ---
 builds_on: two-pointers, arrays-hashing
-questions: mcq-sliding-window-use, fc-fixed-window, fc-longest-substring, fc-max-ones-k, fill-longest-substring, fill-fixed-window
+questions: mcq-sliding-window-use, fc-fixed-window, fc-longest-substring, fc-max-ones-k, fill-longest-substring, fill-fixed-window, fill-fixed-window-2, mcq-window-shrink, mcq-window-negatives, mcq-window-cost
 ---
 # Sliding Window
 

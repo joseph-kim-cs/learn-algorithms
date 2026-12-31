@@ -1,6 +1,6 @@
 ---
 builds_on: big-o
-questions: mcq-binary-search-precondition, mcq-binary-search-answer, bigo-binary-search, fc-binary-search-template, fc-rotated-search, fc-koko, fc-find-peak, fill-binary-search, fill-koko
+questions: mcq-binary-search-precondition, mcq-binary-search-answer, bigo-binary-search, fc-binary-search-template, fc-rotated-search, fc-koko, fc-find-peak, fill-binary-search, fill-koko, mcq-first-true
 ---
 # Binary Search
 

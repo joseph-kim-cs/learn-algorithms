@@ -1,10 +1,9 @@
 "use strict";
 
-const TYPE_LABEL = { mcq: "Multiple choice", bigo: "Big-O", flashcard: "Flash card", fill: "Fill in the blanks" };
+const TYPE_LABEL = { mcq: "Concept", bigo: "Big-O", code: "Complete the code" };
 const app = document.getElementById("app");
 let data = null;        // payload from /api/today
 let idx = 0;            // current question index
-let revealed = false;   // flashcard: back side showing
 let view = "lesson";    // lesson | quiz | summary | path | read
 let reading = null;     // lesson opened from the learning path
 
@@ -56,7 +55,6 @@ function md(text) {
 }
 const fmtTime = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 const codeBlock = (code) => (code ? `<pre class="code"><code>${esc(code)}</code></pre>` : "");
-const norm = (s) => s.replace(/\s+/g, "").replace(/'/g, '"');
 
 // ---------- API ----------
 async function api(path, body) {
@@ -86,14 +84,14 @@ function showOffline() {
 function renderChrome() {
   document.getElementById("date").textContent = new Date(data.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
   const s = data.stats.streak;
-  document.getElementById("streak").textContent = s ? `🔥 ${s}-day streak` : "";
+  document.getElementById("streak").textContent = s ? `${s}-day streak` : "";
   document.querySelectorAll("nav button").forEach((b) => {
     b.classList.toggle("on", (b.dataset.nav === "path") === (view === "path" || view === "read"));
   });
   const showDots = view === "quiz" || view === "summary";
   document.getElementById("dots").innerHTML = !showDots ? "" : data.questions.map((q, i) => {
     const r = data.results[q.id];
-    return `<div class="dot ${r ? (r.correct ? "ok" : "bad") : i === idx ? "now" : ""}"></div>`;
+    return `<div class="dot ${r ? (r.correct ? "ok" : "bad") : i === idx ? "now" : ""}${r && i === idx && view === "quiz" ? " here" : ""}">${r ? (r.correct ? "✓" : "✗") : i + 1}</div>`;
   }).join("");
 }
 
@@ -113,80 +111,29 @@ function renderChoice(q, res) {
     if (res) cls = i === q.answer ? "correct" : i === res.response ? "wrong" : "";
     return `<button class="choice ${cls}" data-i="${i}" ${res ? "disabled" : ""}><span class="key">${letters[i]}</span><span>${inline(c)}</span></button>`;
   }).join("");
-  let html = `<h2>${inline(q.prompt)}</h2>${codeBlock(q.code)}<div class="choices">${buttons}</div>`;
+  // Once answered, a code question shows the blank filled in with the right choice.
+  const code = res && q.type === "code" ? q.code.replace("____", () => q.choices[q.answer].slice(1, -1)) : q.code;
+  let html = `<h2>${inline(q.prompt)}</h2>${codeBlock(code)}<div class="choices">${buttons}</div>`;
   if (res) html += verdict(res.correct) + explain(q) + nextBtn();
   else html += `<div class="kbd">Press ${q.choices.map((_, i) => i + 1).join(" / ")} to answer</div>`;
   return html;
-}
-
-function renderCard(q, res) {
-  if (res) {
-    return `<div class="flash-front">${inline(q.front)}</div>${verdict(res.correct).replace("Correct", "Marked as known").replace("Not quite", "Marked for review")}
-      <p><strong>${inline(q.back)}</strong></p>${explain(q)}${nextBtn()}`;
-  }
-  if (!revealed) {
-    return `<div class="flash-front">${inline(q.front)}</div><p class="hint">Try to recall the answer, then reveal it.</p>
-      <div class="actions"><button class="primary" id="reveal">Show answer</button></div><div class="kbd">Press Space to reveal</div>`;
-  }
-  return `<div class="flash-front">${inline(q.front)}</div>
-    <div class="banner" style="background:var(--code-bg)"><strong>${inline(q.back)}</strong></div>${explain(q)}
-    <div class="actions"><button class="ghost ok" id="knew">I knew it (1)</button><button class="ghost bad" id="missed">I missed it (2)</button></div>`;
-}
-
-function renderFill(q, res) {
-  const html = esc(q.code).replace(/___(\d+)___/g, (m, n) => {
-    const spec = q.blanks[n];
-    const width = Math.max(6, ...spec.answers.map((a) => a.length)) + 3;
-    let cls = "", val = "";
-    if (res) {
-      val = (res.response && res.response[n]) || "";
-      cls = spec.answers.some((a) => norm(a) === norm(val)) ? "ok" : "bad";
-    }
-    return `<input class="blank ${cls}" data-n="${n}" size="${width}" value="${esc(val)}" ${res ? "disabled" : ""} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Blank ${n}">`;
-  });
-  let out = `<h2>${inline(q.prompt)}</h2><pre class="code">${html}</pre>`;
-  if (!res) return out + `<div class="actions"><button class="primary" id="check">Check answers</button></div><div class="kbd">Whitespace doesn't matter. Press Enter to check.</div>`;
-  const wrong = Object.keys(q.blanks).filter((n) => !q.blanks[n].answers.some((a) => norm(a) === norm((res.response || {})[n] || "")));
-  out += verdict(res.correct);
-  wrong.forEach((n) => { out += `<p class="expected">Blank ${n}: expected <code>${esc(q.blanks[n].answers[0])}</code></p>`; });
-  out += `<p class="label hint">Complete solution</p>${codeBlock(q.solution)}${explain(q)}${nextBtn()}`;
-  return out;
 }
 
 // ---------- screens ----------
 function renderQuestion() {
   const q = data.questions[idx];
   const res = data.results[q.id];
-  const body = q.type === "flashcard" ? renderCard(q, res) : q.type === "fill" ? renderFill(q, res) : renderChoice(q, res);
-  app.innerHTML = `<div class="card">${head(q, idx + 1)}${body}</div>`;
+  app.innerHTML = `<div class="card">${head(q, idx + 1)}${renderChoice(q, res)}</div>`;
 
   app.querySelectorAll(".choice").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.i);
     submit(q, i === q.answer, i);
   }));
-  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
-  on("next", next);
-  on("reveal", () => { revealed = true; render(); });
-  on("knew", () => submit(q, true, "knew"));
-  on("missed", () => submit(q, false, "missed"));
-  on("check", () => checkFill(q));
-  const first = app.querySelector("input.blank:not(:disabled)");
-  if (first) first.focus();
-}
-
-function checkFill(q) {
-  const response = {};
-  let all = true;
-  app.querySelectorAll("input.blank").forEach((inp) => {
-    const n = inp.dataset.n;
-    response[n] = inp.value;
-    if (!q.blanks[n].answers.some((a) => norm(a) === norm(inp.value))) all = false;
-  });
-  submit(q, all, response);
+  const nextButton = document.getElementById("next");
+  if (nextButton) nextButton.addEventListener("click", next);
 }
 
 function next() {
-  revealed = false;
   if (idx < data.questions.length - 1) idx += 1;
   else idx = data.questions.length; // render() switches to the summary
   render();
@@ -198,7 +145,7 @@ function conceptMap(lesson) {
   const height = rows * 44 + 22;
   const y = (i, n) => 26 + i * 44 + ((rows - n) * 44) / 2;
   const short = (t) => (t.length > 31 ? t.slice(0, 30) + "…" : t);
-  const node = (x, top, l, cls) => `<g class="node ${cls}" ${cls ? "" : `data-lesson="${l.slug}" tabindex="0"`}><title>${esc(l.title)}</title><rect x="${x}" y="${top}" width="212" height="34" rx="8"/><text x="${x + 106}" y="${top + 21}">${esc(short(l.title))}</text></g>`;
+  const node = (x, top, l, cls) => `<g class="node ${cls}" ${cls ? "" : `data-lesson="${l.slug}" tabindex="0"`}><title>${esc(l.title)}</title><rect x="${x}" y="${top}" width="212" height="34"/><text x="${x + 106}" y="${top + 21}">${esc(short(l.title))}</text></g>`;
   const mid = y(0, 1);
   let svg = `<svg class="map" viewBox="0 0 720 ${height}" role="img" aria-label="How ${esc(lesson.title)} connects to other topics">`;
   if (before.length) svg += `<text class="col" x="106" y="14">Builds on</text>`;
@@ -244,9 +191,9 @@ function renderPath() {
       html += `${i ? "</ul>" : ""}<h3>${esc(module)}</h3><ul class="review">`;
     }
     const today = l.slug === data.lesson.slug;
-    html += `<li><span class="mark ${l.done ? "ok" : ""}">${l.done ? "✓" : today ? "▶" : "·"}</span><a href="#" data-lesson="${l.slug}">${i + 1}. ${esc(l.title)}</a><span class="t">${today ? "today" : l.done ? "done " + esc(l.done) : ""}</span></li>`;
+    html += `<li${today ? ' class="today"' : ""}><span class="mark ${l.done ? "ok" : ""}">${l.done ? "✓" : today ? "▶" : "·"}</span><a href="#" data-lesson="${l.slug}">${i + 1}. ${esc(l.title)}</a><span class="t">${today ? "today" : l.done ? "done " + esc(l.done) : ""}</span></li>`;
   });
-  app.innerHTML = `<div class="card"><h2>Learning path</h2>
+  app.innerHTML = `<div class="card"><h2 class="title">Learning path</h2>
     <p class="hint">One topic each workday. ${data.stats.topics_done} of ${data.stats.topics_total} finished. Open any lesson to reread it.</p>${html}</ul></div>`;
 }
 
@@ -258,7 +205,7 @@ function renderSummary() {
   const msg = right === qs.length ? "You've got this one." : right >= qs.length - 1 ? "Solid. Reread the part you missed." : "Worth a second read. Missed questions come back later.";
   const rows = qs.map((q) => {
     const ok = data.results[q.id].correct;
-    const title = q.type === "flashcard" ? q.front : q.code ? `${q.prompt} (${q.code.split("\n")[0].trim()})` : q.prompt;
+    const title = q.type === "bigo" && q.code ? `${q.prompt} (${q.code.split("\n")[0].trim()})` : q.prompt;
     return `<li><span class="mark ${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</span><span>${inline(title.length > 90 ? title.slice(0, 90) + "…" : title)}</span><span class="t">${esc(q.topic)}</span></li>`;
   }).join("");
   app.innerHTML = `<div class="card">
@@ -291,7 +238,6 @@ function go(target) {
   if (target === "quiz") {
     const open = data.questions.findIndex((q) => !data.results[q.id]);
     idx = open === -1 ? data.questions.length : open;
-    revealed = false;
   }
   render();
   window.scrollTo(0, 0);
@@ -331,20 +277,12 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (!data || view !== "quiz" || idx >= data.questions.length || e.metaKey || e.ctrlKey || e.altKey) return;
   const q = data.questions[idx];
-  const res = data.results[q.id];
-  const typing = e.target.tagName === "INPUT";
-  if (e.key === "Enter" && q.type === "fill" && !res) { e.preventDefault(); return checkFill(q); }
-  if (typing) return;
-  if (res && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return next(); }
-  if (res) return;
-  if (q.type === "flashcard") {
-    if (!revealed && (e.key === " " || e.key === "Enter")) { e.preventDefault(); revealed = true; return render(); }
-    if (revealed && e.key === "1") return submit(q, true, "knew");
-    if (revealed && e.key === "2") return submit(q, false, "missed");
-  } else if (q.type === "mcq" || q.type === "bigo") {
-    const i = Number(e.key) - 1;
-    if (i >= 0 && i < q.choices.length) submit(q, i === q.answer, i);
+  if (data.results[q.id]) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); }
+    return;
   }
+  const i = Number(e.key) - 1;
+  if (i >= 0 && i < q.choices.length) submit(q, i === q.answer, i);
 });
 
 (async function init() {

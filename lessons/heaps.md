@@ -1,6 +1,6 @@
 ---
 builds_on: tree-traversal, big-o
-questions: mcq-heap-array, mcq-topk-stream, bigo-heapify, bigo-heap-pushes, fc-kth-largest, fc-top-k-frequent, fill-kth-largest
+questions: mcq-heap-array, mcq-topk-stream, bigo-heapify, bigo-heap-pushes, fc-kth-largest, fc-top-k-frequent, fill-kth-largest, mcq-heap-property, mcq-heap-max-python, mcq-merge-k-cost
 ---
 # Heaps and Priority Queues
 

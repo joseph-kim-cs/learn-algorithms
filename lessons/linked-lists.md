@@ -1,6 +1,6 @@
 ---
 builds_on: two-pointers
-questions: mcq-floyd-cycle, fc-reverse-list, fc-fast-slow, fc-merge-lists, fill-reverse-list, fill-cycle
+questions: mcq-floyd-cycle, fc-reverse-list, fc-fast-slow, fc-merge-lists, fill-reverse-list, fill-reverse-list-2, fill-cycle, fill-cycle-2, mcq-list-access, mcq-dummy-node
 ---
 # Linked Lists
 

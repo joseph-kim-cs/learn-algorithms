@@ -1,6 +1,6 @@
 ---
 builds_on: graph-bfs, graph-dfs
-questions: mcq-toposort-dag, fc-course-schedule, fill-course-schedule
+questions: mcq-toposort-dag, fc-course-schedule, fill-course-schedule, fill-course-schedule-3, fill-course-schedule-2, mcq-topo-start, mcq-topo-cycle, mcq-topo-valid, mcq-topo-unique, mcq-topo-cost
 ---
 # Topological Sort
 

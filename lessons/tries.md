@@ -1,6 +1,6 @@
 ---
 builds_on: tree-traversal, arrays-hashing
-questions: mcq-trie-use, bigo-trie-insert, fc-trie, fill-trie
+questions: mcq-trie-use, bigo-trie-insert, fc-trie, fill-trie, fill-trie-2, mcq-trie-search-cost, mcq-trie-end-flag, mcq-trie-vs-set, mcq-trie-wildcard, mcq-trie-shared
 ---
 # Tries (Prefix Trees)
 

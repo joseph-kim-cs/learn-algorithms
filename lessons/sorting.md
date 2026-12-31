@@ -1,6 +1,6 @@
 ---
 builds_on: recursion, big-o
-questions: mcq-stable-sort, mcq-quicksort-worst, bigo-sort-then-scan, bigo-sort-in-loop, bigo-quickselect, fc-merge-sort, fill-merge-sort
+questions: mcq-stable-sort, mcq-quicksort-worst, bigo-sort-then-scan, bigo-sort-in-loop, bigo-quickselect, fc-merge-sort, fill-merge-sort, fill-merge-sort-2, mcq-heapsort-space, mcq-insertion-nearly
 ---
 # Sorting
 

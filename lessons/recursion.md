@@ -1,6 +1,6 @@
 ---
 builds_on: big-o
-questions: bigo-fib-naive, bigo-fib-memo, bigo-merge-sort, bigo-binary-recurrence, bigo-tree-recurrence, bigo-linear-recurrence, bigo-dfs-space, fc-recursion, fill-fast-power
+questions: bigo-fib-naive, bigo-fib-memo, bigo-merge-sort, bigo-binary-recurrence, bigo-tree-recurrence, bigo-linear-recurrence, bigo-dfs-space, fc-recursion, fill-fast-power, mcq-recursion-no-base
 ---
 # Recursion
 

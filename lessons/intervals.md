@@ -1,6 +1,6 @@
 ---
 builds_on: sorting, greedy
-questions: mcq-intervals-sort, fc-merge-intervals, fc-non-overlapping, fill-merge-intervals
+questions: mcq-intervals-sort, fc-merge-intervals, fc-non-overlapping, fill-merge-intervals, fill-merge-intervals-2, mcq-overlap-test, mcq-touching, mcq-rooms-needed, mcq-rooms-heap, mcq-intervals-cost
 ---
 # Intervals
 

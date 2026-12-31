@@ -1,6 +1,6 @@
 ---
 builds_on: recursion, arrays-hashing
-questions: mcq-memo-topdown, mcq-kadane, fc-climbing-stairs, fc-house-robber, fc-kadane-card, fill-house-robber, fill-kadane
+questions: mcq-memo-topdown, mcq-kadane, fc-climbing-stairs, fc-house-robber, fc-kadane-card, fill-house-robber, fill-kadane, mcq-dp-properties, mcq-stairs-value, mcq-dp-rolling
 ---
 # Dynamic Programming Basics
 

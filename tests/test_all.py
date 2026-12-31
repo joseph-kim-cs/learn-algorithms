@@ -25,64 +25,59 @@ class BankTests(unittest.TestCase):
         ids = [q["id"] for q in all_questions()]
         self.assertEqual(len(ids), len(set(ids)))
         for q in all_questions():
-            self.assertIn(q["type"], {"mcq", "bigo", "flashcard", "fill"})
+            self.assertIn(q["type"], {"mcq", "bigo", "code"})
             self.assertTrue(q["topic"])
             self.assertTrue(q["explanation"], q["id"])
 
-    def test_enough_of_each_type(self):
-        counts = {}
+    def test_every_question_is_multiple_choice(self):
         for q in all_questions():
-            counts[q["type"]] = counts.get(q["type"], 0) + 1
-        for t, n in counts.items():
-            self.assertGreaterEqual(n, 25, t)
+            self.assertTrue(q["prompt"], q["id"])
+            self.assertEqual(len(q["choices"]), len(set(q["choices"])), q["id"])
+            self.assertGreaterEqual(len(q["choices"]), 4, q["id"])
+            self.assertTrue(0 <= q["answer"] < len(q["choices"]), q["id"])
 
-    def test_choice_questions(self):
-        for q in all_questions():
-            if q["type"] in ("mcq", "bigo"):
-                self.assertTrue(0 <= q["answer"] < len(q["choices"]), q["id"])
-                self.assertEqual(len(q["choices"]), len(set(q["choices"])), q["id"])
-                self.assertTrue(q["prompt"], q["id"])
-
-    def test_flashcards(self):
-        for q in all_questions():
-            if q["type"] == "flashcard":
-                self.assertTrue(q["front"] and q["back"], q["id"])
+    def test_length_does_not_give_away_the_answer(self):
+        longest = [q for q in all_questions() if q["type"] != "bigo" and
+                   all(len(q["choices"][q["answer"]]) > len(c)
+                       for i, c in enumerate(q["choices"]) if i != q["answer"])]
+        total = sum(q["type"] != "bigo" for q in all_questions())
+        self.assertLess(len(longest) / total, 0.35)
 
     def test_public_hides_tests(self):
         for q in all_questions():
             self.assertNotIn("test", public(q))
 
-    def test_fill_markers_match_blanks(self):
-        for q in all_questions():
-            if q["type"] != "fill":
-                continue
-            markers = set(re.findall(r"___(\d+)___", q["code"]))
-            self.assertEqual(markers, set(q["blanks"]), q["id"])
-            self.assertNotIn("___", q["solution"], q["id"])
+    def test_only_the_right_choice_makes_the_code_work(self):
+        class TooLong(Exception):
+            pass
 
-    def test_fill_solutions_run(self):
-        """Every accepted answer, substituted alone, must yield working code."""
-        for q in all_questions():
-            if q["type"] != "fill":
-                continue
-            base = {n: spec["answers"][0] for n, spec in q["blanks"].items()}
-            variants = [base]
-            for n, spec in q["blanks"].items():
-                for alt in spec["answers"][1:]:
-                    variants.append(dict(base, **{n: alt}))
-            for v in variants:
-                code = q["code"]
-                for n, text in v.items():
-                    code = code.replace("___%s___" % n, text)
-                with self.subTest(id=q["id"], answers=v):
-                    exec(compile(code + "\n" + q["test"], q["id"], "exec"), {})
+        def works(source):
+            steps = [0]
 
-    def test_wrong_answers_are_rejected(self):
-        """Sanity check that the tests have teeth: a broken blank must fail."""
-        q = next(x for x in all_questions() if x["id"] == "fill-binary-search")
-        code = q["code"].replace("___1___", "<").replace("___2___", "//").replace("___3___", "mid + 1").replace("___4___", "mid - 1")
-        with self.assertRaises(AssertionError):
-            exec(compile(code + "\n" + q["test"], "x", "exec"), {})
+            def trace(frame, event, arg):  # stops wrong choices that loop forever
+                steps[0] += 1
+                if steps[0] > 20000:
+                    raise TooLong
+                return trace
+
+            previous = sys.gettrace()
+            sys.settrace(trace)
+            try:
+                exec(compile(source, "question", "exec"), {})
+                return True
+            except Exception:
+                return False
+            finally:
+                sys.settrace(previous)
+
+        for q in all_questions():
+            if q["type"] != "code":
+                continue
+            self.assertEqual(q["code"].count("____"), 1, q["id"])
+            for i, choice in enumerate(q["choices"]):
+                with self.subTest(id=q["id"], choice=choice):
+                    source = q["code"].replace("____", choice.strip("`")) + "\n" + q["test"]
+                    self.assertEqual(works(source), i == q["answer"])
 
 
 def _wipe():
@@ -106,7 +101,7 @@ class LessonTests(unittest.TestCase):
         used = [q for lesson in lessons.all_lessons().values() for q in lesson["questions"]]
         self.assertEqual(sorted(used), sorted(q["id"] for q in all_questions()))
         for slug, lesson in lessons.all_lessons().items():
-            self.assertGreaterEqual(len(lesson["questions"]), quiz.PER_TOPIC, slug)
+            self.assertGreaterEqual(len(lesson["questions"]), 2 * quiz.PER_DAY, slug)
 
     def test_links_point_at_real_lessons(self):
         every = lessons.all_lessons()
@@ -137,11 +132,11 @@ class QuizTests(unittest.TestCase):
             quiz.record_answer(qid, correct, today=day)
         return daily
 
-    def test_first_session_is_three_questions_on_the_first_topic(self):
+    def test_first_session_is_five_questions_on_the_first_topic(self):
         daily = quiz.get_today(MON)
         first = next(iter(lessons.all_lessons().values()))
         self.assertEqual(daily["topic"], first["slug"])
-        self.assertEqual(len(daily["ids"]), 3)
+        self.assertEqual(len(daily["ids"]), quiz.PER_DAY)
         self.assertTrue(set(daily["ids"]) <= set(first["questions"]))
         self.assertEqual(daily["review"], [])
         self.assertEqual(quiz.get_today(MON)["ids"], daily["ids"])
@@ -156,7 +151,7 @@ class QuizTests(unittest.TestCase):
     def test_one_missed_question_is_reviewed_later(self):
         missed = self._finish(MON, correct=False)["ids"]
         nxt = quiz.get_today(MON + dt.timedelta(days=1))
-        self.assertEqual(len(nxt["ids"]), 4)
+        self.assertEqual(len(nxt["ids"]), quiz.PER_DAY)
         self.assertEqual(len(nxt["review"]), quiz.MAX_REVIEWS)
         self.assertTrue(set(nxt["review"]) <= set(missed))
 
@@ -166,7 +161,8 @@ class QuizTests(unittest.TestCase):
         for slug in order + order[:2]:
             daily = self._finish(day)
             self.assertEqual(daily["topic"], slug)
-            self.assertEqual(len(daily["ids"]), 3, slug)
+            self.assertEqual(len(daily["ids"]), quiz.PER_DAY, slug)
+            self.assertEqual(len({quiz.exercise(i) for i in daily["ids"]}), quiz.PER_DAY, daily["ids"])
             day += dt.timedelta(days=1)
 
     def test_workday_streak_ignores_weekends(self):
@@ -180,7 +176,7 @@ class QuizTests(unittest.TestCase):
     def test_double_submit_counts_once(self):
         qid = self._finish(MON)["ids"][0]
         quiz.record_answer(qid, False, today=MON)
-        self.assertEqual(quiz.stats(MON)["answered"], 3)
+        self.assertEqual(quiz.stats(MON)["answered"], quiz.PER_DAY)
 
     def test_old_format_daily_file_is_replaced(self):
         config.write_json(config.data_dir() / "daily.json",
@@ -188,6 +184,11 @@ class QuizTests(unittest.TestCase):
         daily = quiz.get_today(MON)
         self.assertIn("topic", daily)
         self.assertTrue(daily["notified"])
+
+    def test_unanswered_set_of_the_wrong_size_is_rebuilt(self):
+        daily = quiz.get_today(MON)
+        config.write_json(config.data_dir() / "daily.json", dict(daily, ids=daily["ids"][:4]))
+        self.assertEqual(len(quiz.get_today(MON)["ids"]), quiz.PER_DAY)
 
     def test_unknown_question_rejected(self):
         with self.assertRaises(ValueError):
@@ -253,7 +254,7 @@ class ServerTests(unittest.TestCase):
 
     def test_today_and_answer_flow(self):
         data = json.load(self._get("/api/today"))
-        self.assertEqual(len(data["questions"]), 3)
+        self.assertEqual(len(data["questions"]), quiz.PER_DAY)
         self.assertTrue(data["lesson"]["body"])
         for q in data["questions"]:
             self.assertNotIn("test", q)

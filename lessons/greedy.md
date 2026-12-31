@@ -1,6 +1,6 @@
 ---
 builds_on: dp-choices, sorting
-questions: fc-jump-game, mcq-greedy-proof, fill-jump-game
+questions: fc-jump-game, mcq-greedy-proof, fill-jump-game, fill-jump-game-2, mcq-greedy-meaning, mcq-greedy-meetings, mcq-stock-once, mcq-jump-stuck, mcq-gas-station, mcq-greedy-fails
 ---
 # Greedy Algorithms
 
